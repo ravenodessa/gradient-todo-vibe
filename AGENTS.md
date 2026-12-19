@@ -4,3 +4,5 @@
 - Render the desktop sync status into the header with a React portal from TodoApp so the existing sync hook remains the single source of live status.- The app runs on TanStack Start (file routes in src/routes, pages in src/pages, styles in src/styles.css with Tailwind v4 tokens); routing calls go through src/lib/router-compat.tsx because pages keep react-router calling conventions.
 - Pages render on the server first: read window, localStorage and navigator only inside effects or event handlers, never during render or at module scope.
 - No app-shell service worker: public/sw.js is a kill-switch that evicts the old Workbox worker, and install uses public/manifest.webmanifest only.
+- The phone app lives in expo/ (Expo Router + NativeWind) and keeps its task rules as pure functions in expo/lib/tasks.ts, mirroring the web rules and covered by `bun test` in expo/, so both apps sort, group and repeat tasks the same way.
+- Phone tasks go through the store in expo/lib/task-store.tsx; never hand-write a Supabase client under expo/, because Lovable generates expo/integrations/supabase/client.ts.

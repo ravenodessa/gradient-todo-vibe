@@ -1,14 +1,205 @@
-import { View } from "react-native";
+import { Stack, useRouter } from "expo-router";
+import { SymbolView } from "expo-symbols";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { KeyboardAvoidingView, Platform, Pressable, SectionList, type TextInputInstance, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { EmptyState, Meter, useNow } from "@/components/native";
+import { TaskRow } from "@/components/tasks/TaskRow";
+import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
+import { useToast, useToastClearance } from "@/components/ui/Toast";
+import { success, tick } from "@/lib/haptics";
+import { longDay, t } from "@/lib/i18n";
+import { readable } from "@/lib/layout";
+import { symbolProps } from "@/lib/symbols";
+import { useTasks } from "@/lib/task-store";
+import { addDays, dayKey, doneOn, groupTasks, TITLE_MAX, type Task } from "@/lib/tasks";
+import { space, useThemeColors } from "@/lib/theme";
 
-export default function HomeScreen() {
+type Section = { key: "overdue" | "today" | "tomorrow" | "later"; title: string; data: Task[] };
+
+export default function DayScreen() {
+  const c = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const toast = useToast();
+  const { tasks, ready, add, complete, update, clearExamples } = useTasks();
+  const now = useNow("minute");
+  const today = dayKey(now);
+  const input = useRef<TextInputInstance>(null);
+  const [draft, setDraft] = useState("");
+  const [barHeight, setBarHeight] = useState(0);
+  useToastClearance(Math.max(0, barHeight - insets.bottom));
+
+  const groups = useMemo(() => groupTasks(tasks, today), [tasks, today]);
+  const sections = useMemo<Section[]>(
+    () =>
+      (
+        [
+          { key: "overdue", title: t.overdue, data: groups.overdue },
+          { key: "today", title: t.today, data: groups.today },
+          { key: "tomorrow", title: t.tomorrow, data: groups.tomorrow },
+          { key: "later", title: t.later, data: groups.later },
+        ] as Section[]
+      ).filter((section) => section.data.length > 0),
+    [groups],
+  );
+
+  const done = doneOn(tasks, today);
+  const dayTotal = done + groups.today.length + groups.overdue.length;
+  const openCount = sections.reduce((sum, section) => sum + section.data.length, 0);
+  const hasExamples = tasks.some((task) => task.example);
+
+  const onComplete = useCallback(
+    (id: string) => {
+      const undo = complete(id);
+      success();
+      toast.show({ message: t.completed, action: { label: t.undo, onPress: undo } });
+    },
+    [complete, toast],
+  );
+  const onTomorrow = useCallback(
+    (id: string) => {
+      const undo = update(id, { due: addDays(dayKey(new Date()), 1) });
+      tick();
+      toast.show({ message: t.moved, action: { label: t.undo, onPress: undo } });
+    },
+    [update, toast],
+  );
+  const onOpen = useCallback((id: string) => router.push({ pathname: "/task/[id]", params: { id } }), [router]);
+
+  const submit = (due: string) => {
+    if (!draft.trim()) return;
+    add(draft, due);
+    tick();
+    setDraft("");
+  };
+  const hasDraft = draft.trim().length > 0;
+
   return (
-    <View className="flex-1 items-center justify-center bg-background p-6">
-      <Text variant="title" className="mb-3 text-center">
-        Your app will live here
-      </Text>
-      <Text className="text-center text-muted-foreground">Ask Lovable to build it</Text>
-    </View>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.background }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <Stack.Screen options={{ title: longDay(now) }} />
+      <SectionList
+        sections={ready ? sections : []}
+        keyExtractor={(task) => task.id}
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        stickySectionHeadersEnabled
+        contentContainerStyle={{ ...readable, paddingHorizontal: space.margin, paddingBottom: space.group }}
+        ListHeaderComponent={
+          ready && dayTotal > 0 ? (
+            <View className="pb-item pt-stack">
+              <Text className="pb-stack text-[15px] leading-[20px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
+                {t.doneToday(done, dayTotal)}
+              </Text>
+              <Meter bare label={t.doneTodayLabel} value={done} max={dayTotal} valueText={`${done} / ${dayTotal}`} />
+            </View>
+          ) : undefined
+        }
+        renderSectionHeader={({ section }) => (
+          <View className="flex-row items-center gap-stack bg-background pb-inline pt-margin">
+            {section.key === "overdue" ? <SymbolView {...symbolProps("exclamationmark.triangle")} size={15} tintColor={c.destructive} /> : null}
+            <Text accessibilityRole="header" className={`text-[13px] font-semibold uppercase leading-[18px] tracking-wide ${section.key === "overdue" ? "text-destructive" : "text-muted-foreground"}`}>
+              {section.title}
+            </Text>
+            <Text className="text-[13px] leading-[18px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
+              {section.data.length}
+            </Text>
+          </View>
+        )}
+        renderItem={({ item, section }) => (
+          <TaskRow
+            task={item}
+            today={today}
+            onComplete={onComplete}
+            onOpen={onOpen}
+            onTomorrow={section.key === "overdue" || section.key === "today" ? onTomorrow : undefined}
+          />
+        )}
+        ItemSeparatorComponent={() => <View className="ml-[44px] h-hairline bg-border" />}
+        ListEmptyComponent={
+          ready ? (
+            <View className="pt-pause">
+              <EmptyState title={t.allClear} description={t.allClearBody} action={{ label: t.addTask, onPress: () => input.current?.focus() }} />
+            </View>
+          ) : (
+            <View className="gap-item pt-group">
+              {[0, 1, 2, 3].map((row) => (
+                <View key={row} className="h-[44px] rounded-control bg-muted" />
+              ))}
+            </View>
+          )
+        }
+        ListFooterComponent={
+          ready && openCount > 0 ? (
+            <View className="pt-group">
+              <Text className="text-[13px] leading-[18px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
+                {t.left(openCount)}
+              </Text>
+              {hasExamples ? (
+                <View className="flex-row items-center justify-between pt-stack">
+                  <Text className="flex-1 text-[13px] leading-[18px] text-muted-foreground">{t.examples}</Text>
+                  <Pressable accessibilityRole="button" onPress={clearExamples} className="min-h-[44px] justify-center pl-item active:opacity-60">
+                    <Text className="text-[15px] font-semibold text-primary">{t.clearExamples}</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+            </View>
+          ) : undefined
+        }
+      />
+
+      <View
+        onLayout={(event) => setBarHeight(event.nativeEvent.layout.height)}
+        style={{ paddingBottom: insets.bottom + space.stack }}
+        className="bg-background px-margin pt-stack"
+      >
+        <View style={readable}>
+          {hasDraft ? (
+            <View className="flex-row gap-stack pb-stack">
+              {[
+                { label: t.today, due: today },
+                { label: t.tomorrow, due: addDays(today, 1) },
+                { label: t.nextWeek, due: addDays(today, 7) },
+              ].map((chip) => (
+                <Pressable
+                  key={chip.label}
+                  accessibilityRole="button"
+                  onPress={() => submit(chip.due)}
+                  className="min-h-[44px] flex-1 items-center justify-center rounded-control bg-primary/15 px-stack active:bg-primary/25"
+                >
+                  <Text className="text-[15px] font-semibold text-primary">{chip.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          <View className="flex-row items-center gap-stack">
+            <Input
+              ref={input}
+              value={draft}
+              onChangeText={setDraft}
+              placeholder={t.addPlaceholder}
+              accessibilityLabel={t.addPlaceholder}
+              maxLength={TITLE_MAX}
+              returnKeyType="done"
+              submitBehavior="submit"
+              onSubmitEditing={() => submit(today)}
+              className="flex-1 rounded-full border-hairline border-border bg-card text-[17px]"
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.addTask}
+              accessibilityState={{ disabled: !hasDraft }}
+              disabled={!hasDraft}
+              onPress={() => submit(today)}
+              className={`h-[44px] w-[44px] items-center justify-center rounded-full bg-primary active:opacity-80 ${hasDraft ? "" : "opacity-40"}`}
+            >
+              <SymbolView {...symbolProps("arrow.up")} size={20} tintColor={c.primaryForeground} />
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }

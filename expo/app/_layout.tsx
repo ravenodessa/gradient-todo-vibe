@@ -19,6 +19,9 @@ import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { navigationThemes, useAppColorScheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
+import { t } from "../lib/i18n";
+import { TaskProvider } from "../lib/task-store";
+import { palette } from "../lib/theme";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
 declare const document: {
@@ -85,14 +88,31 @@ export default function RootLayout() {
                 <ReduceMotionSync />
                 <OSBridge />
                 <StatusBar style="auto" />
-                <ExpandHost>
-                  <Stack
-                    screenOptions={{
-                      headerShown: false,
-                      ...platformStackOptions,
-                    }}
-                  />
-                </ExpandHost>
+                <TaskProvider>
+                  <ExpandHost>
+                    <Stack
+                      screenOptions={{
+                        headerShown: false,
+                        headerShadowVisible: false,
+                        headerStyle: Platform.OS === "web" ? { backgroundColor: palette[scheme].background } : undefined,
+                        contentStyle: { backgroundColor: palette[scheme].background },
+                        ...platformStackOptions,
+                      }}
+                    >
+                      <Stack.Screen name="index" options={{ headerShown: true, headerLargeTitleEnabled: true }} />
+                      <Stack.Screen
+                        name="task/[id]"
+                        options={{
+                          headerShown: true,
+                          title: t.task,
+                          presentation: "formSheet",
+                          sheetAllowedDetents: "fitToContents",
+                          sheetGrabberVisible: true,
+                        }}
+                      />
+                    </Stack>
+                  </ExpandHost>
+                </TaskProvider>
                 <ToastHost />
               </ThemeProvider>
             </LovableSimulatorGuard>

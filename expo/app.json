@@ -1,13 +1,17 @@
 {
   "expo": {
-    "name": "gradient-todo-vibe",
+    "name": "Todo List",
     "slug": "p60c7fd6105634c988563f2afa368c73a",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "scheme": "p60c7fd6105634c988563f2afa368c73a",
-    "platforms": ["ios", "android", "web"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "ios": {
       "supportsTablet": false,
       "requireFullScreen": true,
@@ -24,7 +28,8 @@
       "expo-status-bar",
       "expo-web-browser",
       "expo-image",
-      "expo-font"
+      "expo-font",
+      "expo-secure-store"
     ],
     "android": {
       "package": "app.p60c7fd6105634c988563f2afa368c73a"

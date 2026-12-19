@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "gradient-todo-vibe",
+    "slug": "p60c7fd6105634c988563f2afa368c73a",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "p60c7fd6105634c988563f2afa368c73a",
+    "platforms": ["ios", "android", "web"],
+    "ios": {
+      "supportsTablet": false,
+      "requireFullScreen": true,
+      "bundleIdentifier": "app.p60c7fd6105634c988563f2afa368c73a"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "./plugins/lovable-android-min-sdk",
+      "expo-router",
+      "expo-asset",
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-image",
+      "expo-font"
+    ],
+    "android": {
+      "package": "app.p60c7fd6105634c988563f2afa368c73a"
+    }
+  }
+}

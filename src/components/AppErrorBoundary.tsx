@@ -26,13 +26,13 @@ async function hardReset() {
 
 // Shows a readable message instead of a blank/black screen when the app crashes.
 export class AppErrorBoundary extends Component<Props, State> {
-  state: State = { error: null };
+  override state: State = { error: null };
 
   static getDerivedStateFromError(error: Error): State {
     return { error };
   }
 
-  render() {
+  override render() {
     const { error } = this.state;
     if (!error) return this.props.children;
 

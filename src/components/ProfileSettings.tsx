@@ -30,7 +30,7 @@ export const ProfileSettings = () => {
     });
 
     if (!validationResult.success) {
-      const firstError = validationResult.error.errors[0];
+      const firstError = validationResult.error.errors[0]!;
       toast({
         title: t('error'),
         description: firstError.message,
@@ -40,7 +40,7 @@ export const ProfileSettings = () => {
       return;
     }
 
-    await updateProfile({ display_name: validationResult.data.display_name });
+    await updateProfile({ display_name: validationResult.data.display_name ?? null });
     setSaving(false);
   };
 

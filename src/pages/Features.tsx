@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/router-compat';
 import { Button } from '@/components/ui/button';
 import { Repeat, WifiOff, Archive as ArchiveIcon, Star, Bell, Smartphone, Languages } from 'lucide-react';
 import { SEO } from '@/components/SEO';

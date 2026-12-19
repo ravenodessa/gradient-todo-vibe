@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link } from '@/lib/router-compat';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/useAuth';
@@ -75,7 +75,7 @@ export default function Favorites() {
     if (!user) return;
     const parsed = favoriteSchema.safeParse({ title: newTitle.trim() });
     if (!parsed.success) {
-      toast({ title: t('error'), description: parsed.error.errors[0].message, variant: 'destructive' });
+      toast({ title: t('error'), description: parsed.error.errors[0]?.message ?? t('error'), variant: 'destructive' });
       return;
     }
 
@@ -99,7 +99,7 @@ export default function Favorites() {
     if (!editingId) return;
     const parsed = favoriteSchema.safeParse({ title: editingTitle.trim() });
     if (!parsed.success) {
-      toast({ title: t('error'), description: parsed.error.errors[0].message, variant: 'destructive' });
+      toast({ title: t('error'), description: parsed.error.errors[0]?.message ?? t('error'), variant: 'destructive' });
       return;
     }
 

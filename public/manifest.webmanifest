@@ -1,0 +1,15 @@
+{
+  "name": "✨ Todo List - Красивый менеджер задач",
+  "short_name": "Todo List",
+  "description": "Простой и красивый Todo лист с градиентным дизайном",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#9b87f5",
+  "background_color": "#1A1F2C",
+  "lang": "en",
+  "icons": [
+    { "src": "/pwa-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/pwa-icon.png", "sizes": "192x192", "type": "image/png" }
+  ]
+}

@@ -603,10 +603,14 @@ const translations = {
 };
 
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
-  const [language, setLanguage] = useState<Language>(() => {
+  const [language, setLanguage] = useState<Language>('en');
+
+  // Read the saved language after mount: the server render has no localStorage,
+  // and the first client render must match it.
+  useEffect(() => {
     const saved = localStorage.getItem('language');
-    return (saved === 'en' || saved === 'ru') ? saved : 'en';
-  });
+    if (saved === 'en' || saved === 'ru') setLanguage(saved);
+  }, []);
 
   // Restore the language saved in the user's profile (survives visits, cleared storage and other devices)
   useEffect(() => {

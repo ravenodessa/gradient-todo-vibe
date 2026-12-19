@@ -17,7 +17,7 @@ import { useCompletionSound } from '@/hooks/useCompletionSound';
 
 import { format, addDays, addWeeks, startOfWeek, Locale } from 'date-fns';
 import { ru, enUS } from 'date-fns/locale';
-import { cn } from '@/lib/utils';
+import { cn, withoutUndefined } from '@/lib/utils';
 import { todoSchema } from '@/lib/validation';
 import { getServerErrorMessage } from '@/lib/errorMessage';
 import {
@@ -198,7 +198,7 @@ const SortableItem = memo(({
         isCompleting ? 'animate-completing' : ''
       } ${isNewlyAdded ? 'animate-new-task' : ''}`}
     >
-      <div className="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-1.5 flex-shrink-0">
+      <div className="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-1.5 shrink-0">
         <div
           {...attributes}
           {...listeners}
@@ -298,7 +298,7 @@ const SortableItem = memo(({
                     className="pointer-events-auto"
                     locale={dateLocale}
                     weekStartsOn={dateLocale === ru ? 1 : 0}
-                    initialFocus
+                    autoFocus
                   />
                   <div className="p-2 border-t">
                     <Button
@@ -420,7 +420,7 @@ const SortableItem = memo(({
            </div>
          </div>
          
-           <div className="flex flex-col md:flex-row items-center justify-center gap-1 md:gap-0 flex-shrink-0">
+           <div className="flex flex-col md:flex-row items-center justify-center gap-1 md:gap-0 shrink-0">
             {!todo.completed ? (
               <>
                 <Button
@@ -550,10 +550,14 @@ export default function TodoApp() {
     if (!user) return;
 
     let channel: ReturnType<typeof supabase.channel> | null = null;
+    let cancelled = false;
 
     const start = async () => {
       // Realtime needs the current access token to pass RLS checks
       const { data } = await supabase.auth.getSession();
+      // The effect can be cleaned up while the session is still loading:
+      // never open a channel for a run that has already ended.
+      if (cancelled) return;
       if (data.session?.access_token) {
         supabase.realtime.setAuth(data.session.access_token);
       }
@@ -577,6 +581,7 @@ export default function TodoApp() {
     }, 20000);
 
     return () => {
+      cancelled = true;
       window.clearInterval(interval);
       if (channel) supabase.removeChannel(channel);
     };
@@ -685,7 +690,7 @@ export default function TodoApp() {
       });
 
       if (!validationResult.success) {
-        const firstError = validationResult.error.errors[0];
+        const firstError = validationResult.error.errors[0]!;
         toast({
           title: t('error'),
           description: firstError.message,
@@ -698,13 +703,13 @@ export default function TodoApp() {
         ? Math.min(...todos.map(t => t.order_index || 0))
         : 0;
 
-      const newTodoData = {
+      const newTodoData = withoutUndefined({
         title: validationResult.data.title,
         user_id: user.id,
         due_date: validationResult.data.due_date,
         recurrence_type: validationResult.data.recurrence_type,
         order_index: minOrderIndex - 1,
-      };
+      });
 
       if (isOnline) {
         const { data, error } = await supabase
@@ -1036,7 +1041,7 @@ export default function TodoApp() {
       });
 
       if (!validationResult.success) {
-        const firstError = validationResult.error.errors[0];
+        const firstError = validationResult.error.errors[0]!;
         toast({
           title: t('error'),
           description: firstError.message,
@@ -1045,12 +1050,12 @@ export default function TodoApp() {
         return;
       }
 
-      const updateData = { 
+      const updateData = withoutUndefined({
         title: validationResult.data.title,
         due_date: validationResult.data.due_date,
         notes: validationResult.data.notes,
         recurrence_type: validationResult.data.recurrence_type,
-      };
+      });
 
       if (isOnline) {
         const { error } = await supabase
@@ -1072,9 +1077,9 @@ export default function TodoApp() {
         t.id === editingId ? { 
           ...t, 
           title: validationResult.data.title,
-          due_date: validationResult.data.due_date,
-          notes: validationResult.data.notes,
-          recurrence_type: validationResult.data.recurrence_type as any,
+          due_date: validationResult.data.due_date ?? null,
+          notes: validationResult.data.notes ?? null,
+          recurrence_type: validationResult.data.recurrence_type ?? null,
         } : t
       ));
       
@@ -1111,7 +1116,7 @@ export default function TodoApp() {
       });
 
       if (!validationResult.success) {
-        const firstError = validationResult.error.errors[0];
+        const firstError = validationResult.error.errors[0]!;
         toast({
           title: t('error'),
           description: firstError.message,
@@ -1120,12 +1125,12 @@ export default function TodoApp() {
         return;
       }
 
-      const updateData = { 
+      const updateData = withoutUndefined({
         title: validationResult.data.title,
         due_date: validationResult.data.due_date,
         notes: validationResult.data.notes,
         recurrence_type: validationResult.data.recurrence_type,
-      };
+      });
 
       if (isOnline) {
         const { error } = await supabase
@@ -1147,9 +1152,9 @@ export default function TodoApp() {
         t.id === editingId ? { 
           ...t, 
           title: validationResult.data.title,
-          due_date: validationResult.data.due_date,
-          notes: validationResult.data.notes,
-          recurrence_type: validationResult.data.recurrence_type as any,
+          due_date: validationResult.data.due_date ?? null,
+          notes: validationResult.data.notes ?? null,
+          recurrence_type: validationResult.data.recurrence_type ?? null,
         } : t
       ));
       
@@ -1185,7 +1190,7 @@ export default function TodoApp() {
       });
 
       if (!validationResult.success) {
-        const firstError = validationResult.error.errors[0];
+        const firstError = validationResult.error.errors[0]!;
         toast({
           title: t('error'),
           description: firstError.message,
@@ -1194,12 +1199,12 @@ export default function TodoApp() {
         return;
       }
 
-      const updateData = { 
+      const updateData = withoutUndefined({
         title: validationResult.data.title,
         due_date: validationResult.data.due_date,
         notes: validationResult.data.notes,
         recurrence_type: validationResult.data.recurrence_type,
-      };
+      });
 
       if (isOnline) {
         const { error } = await supabase
@@ -1221,9 +1226,9 @@ export default function TodoApp() {
         t.id === editingId ? { 
           ...t, 
           title: validationResult.data.title,
-          due_date: validationResult.data.due_date,
-          notes: validationResult.data.notes,
-          recurrence_type: validationResult.data.recurrence_type as any,
+          due_date: validationResult.data.due_date ?? null,
+          notes: validationResult.data.notes ?? null,
+          recurrence_type: validationResult.data.recurrence_type ?? null,
         } : t
       ));
       
@@ -1658,7 +1663,7 @@ export default function TodoApp() {
                   className="pointer-events-auto"
                   locale={dateLocale}
                   weekStartsOn={dateLocale === ru ? 1 : 0}
-                  initialFocus
+                  autoFocus
                 />
                 <div className="p-2 border-t">
                   <Button

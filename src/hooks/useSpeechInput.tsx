@@ -6,7 +6,7 @@ type Recognition = any;
 // while the rest of the phrase is kept exactly as spoken.
 const capitalizeFirst = (text: string) => {
   if (!text) return text;
-  const first = Array.from(text)[0];
+  const first = Array.from(text)[0] ?? '';
   return first.toLocaleUpperCase() + text.slice(first.length);
 };
 

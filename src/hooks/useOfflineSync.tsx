@@ -12,9 +12,9 @@ interface PendingOperation {
   table: string;
   data?: any;
   timestamp: number;
-  attempts?: number;
-  stalled?: boolean;
-  nextRetryAt?: number;
+  attempts?: number | undefined;
+  stalled?: boolean | undefined;
+  nextRetryAt?: number | undefined;
 }
 
 export interface SyncRunResult {

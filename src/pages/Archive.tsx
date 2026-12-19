@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link } from '@/lib/router-compat';
 import { Button } from '@/components/ui/button';
 import { RotateCcw, Trash2, Check, CalendarIcon, Home, Settings, Languages } from 'lucide-react';
 import {

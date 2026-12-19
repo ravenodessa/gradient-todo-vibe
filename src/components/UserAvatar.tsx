@@ -1,9 +1,9 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 interface UserAvatarProps {
-  avatarUrl?: string | null;
-  displayName?: string | null;
-  email?: string;
+  avatarUrl?: string | null | undefined;
+  displayName?: string | null | undefined;
+  email?: string | undefined;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
 }
@@ -31,7 +31,7 @@ export const UserAvatar = ({
         .slice(0, 2);
     }
     if (email) {
-      return email[0].toUpperCase();
+      return email.charAt(0).toUpperCase();
     }
     return '?';
   };

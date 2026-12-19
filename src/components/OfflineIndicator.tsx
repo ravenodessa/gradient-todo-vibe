@@ -20,6 +20,7 @@ export function OfflineIndicator() {
       }, 3000);
       return () => clearTimeout(timer);
     }
+    return undefined;
   }, [isOnline, wasOffline]);
 
   if (isOnline && !showReconnected) return null;

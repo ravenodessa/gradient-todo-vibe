@@ -12,6 +12,7 @@ import {
   listTasks,
   type ListTasksOutput,
   reopenTask as reopenRemote,
+  reorderTasks as reorderRemote,
   UNKNOWN_ENUM_VALUE,
   updateTask,
 } from "./api.gen";
@@ -25,6 +26,7 @@ import {
   leftOnPhone,
   nextRecurrenceDate,
   reopenTask,
+  reorderTasks,
   tasksToUpload,
   topOrder,
   type Task,
@@ -50,6 +52,8 @@ type TaskStore = {
   complete: (id: string) => () => void;
   remove: (id: string) => () => void;
   update: (id: string, patch: Patch) => () => void;
+  /** The tasks of one section in their new order, top to bottom. */
+  reorder: (ids: readonly string[]) => void;
   clearExamples: () => void;
 };
 
@@ -319,6 +323,12 @@ export function TaskProvider({ children }: { children: ReactNode }) {
           apply((list) => list.map((item) => (item.id === id ? { ...item, ...before } : item)));
           saveLater(id, before);
         };
+      },
+      reorder: (ids) => {
+        if (!ids.length || waiting()) return;
+        apply((list) => reorderTasks(list, ids));
+        flush();
+        send(() => reorderRemote({ ids: [...ids] }));
       },
       clearExamples: () => {
         apply((list) => list.filter((task) => !task.example));

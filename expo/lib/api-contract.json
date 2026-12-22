@@ -696,6 +696,50 @@
       }
     },
     {
+      "name": "reorderTasks",
+      "method": "POST",
+      "path": "/api/public/tasks/reorder",
+      "file": "src/routes/api/public/tasks.reorder.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ids": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          }
+        },
+        "required": [
+          "ids"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "updateTask",
       "method": "PATCH",
       "path": "/api/public/tasks/$id",
@@ -861,6 +905,7 @@
     "src/routes/api/public/tasks.$id.complete.ts": "sha256:946eb1ab41a7ba4387177a23d6c3bb13bc2b6908203fdd145785b020d4b93081",
     "src/routes/api/public/tasks.$id.reopen.ts": "sha256:031f1cb4590e13693c5274736c00c44070ec2eaa0842b6fc5b67334a5e526c50",
     "src/routes/api/public/tasks.$id.ts": "sha256:a9375d3efa9c68cbb3bdff16ed0eb8804e0aad7a38a786ef17155f42ae842417",
+    "src/routes/api/public/tasks.reorder.ts": "sha256:a5bea02c414a292cf9f4b7ae1bdf2d09a8626fe667c30680bbee433b006a0f6a",
     "src/routes/api/public/tasks.ts": "sha256:c26d81d3c97e9422fe9dfe1e8e3f88734b82c33a13443f4404beb9bf04fb7d6d",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b"
   }

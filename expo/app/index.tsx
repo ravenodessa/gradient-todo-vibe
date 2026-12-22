@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, SectionList, type TextInputI
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EmptyState, HeaderActions, Meter, useNow } from "@/components/native";
+import { SortableCell, SortableSections } from "@/components/tasks/Sortable";
 import { TaskRow } from "@/components/tasks/TaskRow";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
@@ -14,7 +15,7 @@ import { longDay, t } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { symbolProps } from "@/lib/symbols";
 import { useTasks } from "@/lib/task-store";
-import { addDays, dayKey, doneOn, groupTasks, TITLE_MAX, type Task } from "@/lib/tasks";
+import { addDays, dayKey, doneOn, groupTasks, moveItem, TITLE_MAX, type Task } from "@/lib/tasks";
 import { space, useThemeColors } from "@/lib/theme";
 
 type Section = { key: "overdue" | "today" | "tomorrow" | "later"; title: string; data: Task[] };
@@ -24,7 +25,7 @@ export default function DayScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const toast = useToast();
-  const { tasks, ready, mode, failed, reload, add, complete, update, clearExamples } = useTasks();
+  const { tasks, ready, mode, failed, reload, add, complete, update, reorder, clearExamples } = useTasks();
   const now = useNow("minute");
   const today = dayKey(now);
   const input = useRef<TextInputInstance>(null);
@@ -51,8 +52,19 @@ export default function DayScreen() {
   const openCount = sections.reduce((sum, section) => sum + section.data.length, 0);
   const hasExamples = tasks.some((task) => task.example);
 
+  // A drag ends with the finger lifting over a row: that release is not a tap.
+  const dragging = useRef(false);
+  const onMove = useCallback(
+    (key: string, from: number, to: number) => {
+      const ids = groups[key as Section["key"]].map((task) => task.id);
+      reorder(moveItem(ids, from, to));
+    },
+    [groups, reorder],
+  );
+
   const onComplete = useCallback(
     (id: string) => {
+      if (dragging.current) return;
       const undo = complete(id);
       success();
       toast.show({ message: t.completed, action: { label: t.undo, onPress: undo } });
@@ -61,13 +73,20 @@ export default function DayScreen() {
   );
   const onTomorrow = useCallback(
     (id: string) => {
+      if (dragging.current) return;
       const undo = update(id, { due: addDays(dayKey(new Date()), 1) });
       tick();
       toast.show({ message: t.moved, action: { label: t.undo, onPress: undo } });
     },
     [update, toast],
   );
-  const onOpen = useCallback((id: string) => router.push({ pathname: "/task/[id]", params: { id } }), [router]);
+  const onOpen = useCallback(
+    (id: string) => {
+      if (dragging.current) return;
+      router.push({ pathname: "/task/[id]", params: { id } });
+    },
+    [router],
+  );
 
   const submit = (due: string) => {
     if (!draft.trim()) return;
@@ -81,8 +100,10 @@ export default function DayScreen() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.background }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <Stack.Screen options={{ title: longDay(now) }} />
       <HeaderActions actions={[{ icon: "person.circle", label: mode === "account" ? t.account : t.signIn, onPress: () => router.push(mode === "account" ? "/account" : "/sign-in") }]} />
+      <SortableSections sections={sections} onMove={onMove} dragging={dragging}>
       <SectionList
         sections={ready ? sections : []}
+        CellRendererComponent={SortableCell}
         keyExtractor={(task) => task.id}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
@@ -173,6 +194,7 @@ export default function DayScreen() {
           ) : undefined
         }
       />
+      </SortableSections>
 
       <View
         onLayout={(event) => setBarHeight(event.nativeEvent.layout.height)}

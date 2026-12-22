@@ -137,3 +137,21 @@ export function reopenTask(tasks: readonly Task[], id: string, nextId: string | 
     .filter((task) => task.id !== nextId)
     .map((task) => (task.id === id ? { ...task, completed: false, completedAt: null } : task));
 }
+
+/** The list with the item at `from` moved to `to`. */
+export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
+  const next = [...list];
+  if (from < 0 || from >= next.length) return next;
+  const [item] = next.splice(from, 1);
+  next.splice(Math.max(0, Math.min(to, next.length)), 0, item as T);
+  return next;
+}
+
+/** After a drag inside one section: each of its tasks takes its place in `ids` as its order, as on the web. */
+export function reorderTasks(tasks: readonly Task[], ids: readonly string[]): Task[] {
+  const place = new Map(ids.map((id, index) => [id, index]));
+  return tasks.map((task) => {
+    const order = place.get(task.id);
+    return order === undefined ? task : { ...task, order };
+  });
+}

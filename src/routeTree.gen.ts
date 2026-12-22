@@ -22,6 +22,7 @@ import { Route as ApiPublicLinksRouteImport } from './routes/api/public/links'
 import { Route as ApiPublicTasksRouteImport } from './routes/api/public/tasks'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as ApiPublicTasksIdRouteImport } from './routes/api/public/tasks.$id'
+import { Route as ApiPublicTasksReorderRouteImport } from './routes/api/public/tasks.reorder'
 import { Route as ApiPublicTasksIdCompleteRouteImport } from './routes/api/public/tasks.$id.complete'
 import { Route as ApiPublicTasksIdReopenRouteImport } from './routes/api/public/tasks.$id.reopen'
 
@@ -90,6 +91,11 @@ const ApiPublicTasksIdRoute = ApiPublicTasksIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ApiPublicTasksRoute,
 } as any)
+const ApiPublicTasksReorderRoute = ApiPublicTasksReorderRouteImport.update({
+  id: '/reorder',
+  path: '/reorder',
+  getParentRoute: () => ApiPublicTasksRoute,
+} as any)
 const ApiPublicTasksIdCompleteRoute =
   ApiPublicTasksIdCompleteRouteImport.update({
     id: '/complete',
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/api/public/tasks': typeof ApiPublicTasksRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/tasks/$id': typeof ApiPublicTasksIdRouteWithChildren
+  '/api/public/tasks/reorder': typeof ApiPublicTasksReorderRoute
   '/api/public/tasks/$id/complete': typeof ApiPublicTasksIdCompleteRoute
   '/api/public/tasks/$id/reopen': typeof ApiPublicTasksIdReopenRoute
 }
@@ -133,6 +140,7 @@ export interface FileRoutesByTo {
   '/api/public/tasks': typeof ApiPublicTasksRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/tasks/$id': typeof ApiPublicTasksIdRouteWithChildren
+  '/api/public/tasks/reorder': typeof ApiPublicTasksReorderRoute
   '/api/public/tasks/$id/complete': typeof ApiPublicTasksIdCompleteRoute
   '/api/public/tasks/$id/reopen': typeof ApiPublicTasksIdReopenRoute
 }
@@ -151,6 +159,7 @@ export interface FileRoutesById {
   '/api/public/tasks': typeof ApiPublicTasksRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
   '/api/public/tasks/$id': typeof ApiPublicTasksIdRouteWithChildren
+  '/api/public/tasks/reorder': typeof ApiPublicTasksReorderRoute
   '/api/public/tasks/$id/complete': typeof ApiPublicTasksIdCompleteRoute
   '/api/public/tasks/$id/reopen': typeof ApiPublicTasksIdReopenRoute
 }
@@ -170,6 +179,7 @@ export interface FileRouteTypes {
     | '/api/public/tasks'
     | '/api/public/version'
     | '/api/public/tasks/$id'
+    | '/api/public/tasks/reorder'
     | '/api/public/tasks/$id/complete'
     | '/api/public/tasks/$id/reopen'
   fileRoutesByTo: FileRoutesByTo
@@ -187,6 +197,7 @@ export interface FileRouteTypes {
     | '/api/public/tasks'
     | '/api/public/version'
     | '/api/public/tasks/$id'
+    | '/api/public/tasks/reorder'
     | '/api/public/tasks/$id/complete'
     | '/api/public/tasks/$id/reopen'
   id:
@@ -204,6 +215,7 @@ export interface FileRouteTypes {
     | '/api/public/tasks'
     | '/api/public/version'
     | '/api/public/tasks/$id'
+    | '/api/public/tasks/reorder'
     | '/api/public/tasks/$id/complete'
     | '/api/public/tasks/$id/reopen'
   fileRoutesById: FileRoutesById
@@ -316,6 +328,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTasksIdRouteImport
       parentRoute: typeof ApiPublicTasksRoute
     }
+    '/api/public/tasks/reorder': {
+      id: '/api/public/tasks/reorder'
+      path: '/reorder'
+      fullPath: '/api/public/tasks/reorder'
+      preLoaderRoute: typeof ApiPublicTasksReorderRouteImport
+      parentRoute: typeof ApiPublicTasksRoute
+    }
     '/api/public/tasks/$id/complete': {
       id: '/api/public/tasks/$id/complete'
       path: '/complete'
@@ -348,10 +367,12 @@ const ApiPublicTasksIdRouteWithChildren =
 
 interface ApiPublicTasksRouteChildren {
   ApiPublicTasksIdRoute: typeof ApiPublicTasksIdRouteWithChildren
+  ApiPublicTasksReorderRoute: typeof ApiPublicTasksReorderRoute
 }
 
 const ApiPublicTasksRouteChildren: ApiPublicTasksRouteChildren = {
   ApiPublicTasksIdRoute: ApiPublicTasksIdRouteWithChildren,
+  ApiPublicTasksReorderRoute: ApiPublicTasksReorderRoute,
 }
 
 const ApiPublicTasksRouteWithChildren = ApiPublicTasksRoute._addFileChildren(

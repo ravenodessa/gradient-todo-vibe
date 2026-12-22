@@ -156,6 +156,20 @@ export function reopenTask(input: ReopenTaskInput): Promise<ReopenTaskOutput> {
   return api.post<ReopenTaskOutput>(`/api/public/tasks/${encodeURIComponent(String(id))}/reopen`, rest).then((data) => _knownEnums(data, {"props":{"recurrence":{"anyOf":{"string":{"enum":["daily","weekdays","weekends","weekly","monthly","yearly"]}}}}}) as ReopenTaskOutput);
 }
 
+export interface ReorderTasksInput {
+  /**
+   * @minItems 1
+   * @maxItems 500
+   */
+  ids: string[];
+}
+export interface ReorderTasksOutput {
+  ids: string[];
+}
+export function reorderTasks(input: ReorderTasksInput): Promise<ReorderTasksOutput> {
+  return api.post<ReorderTasksOutput>(`/api/public/tasks/reorder`, input);
+}
+
 export interface UpdateTaskInput {
   id: string;
   title?: string;

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { cleanNotes, completeTask, groupTasks, leftOnPhone, nextRecurrenceDate, reopenTask, tasksToUpload, topOrder, type Task } from "./tasks";
+import { cleanNotes, completeTask, groupTasks, leftOnPhone, moveItem, nextRecurrenceDate, reopenTask, reorderTasks, tasksToUpload, topOrder, type Task } from "./tasks";
 
 const task = (over: Partial<Task>): Task => ({
   id: "a",
@@ -110,4 +110,19 @@ describe("undoing a completion", () => {
     const back = reopenTask(done, "w", "next");
     expect(back).toEqual([weekly]);
   });
+});
+
+test("dragging a task reorders only its own section", () => {
+  const list = [
+    task({ id: "a", order: -3 }),
+    task({ id: "b", order: -2 }),
+    task({ id: "c", order: -1 }),
+    task({ id: "tomorrow", due: "2026-12-20", order: 7 }),
+  ];
+  const ids = groupTasks(list, "2026-12-19").today.map((t) => t.id);
+  expect(moveItem(ids, 0, 2)).toEqual(["b", "c", "a"]);
+  expect(moveItem(ids, 2, 0)).toEqual(["c", "a", "b"]);
+  const after = reorderTasks(list, moveItem(ids, 0, 2));
+  expect(groupTasks(after, "2026-12-19").today.map((t) => t.id)).toEqual(["b", "c", "a"]);
+  expect(after.find((t) => t.id === "tomorrow")?.order).toBe(7);
 });

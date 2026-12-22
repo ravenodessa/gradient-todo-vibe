@@ -121,9 +121,9 @@ export function doneOn(tasks: readonly Task[], day: string): number {
   return tasks.filter((task) => task.completed && task.completedAt !== null && dayKey(new Date(task.completedAt)) === day).length;
 }
 
-/** Tasks made on the phone before sign-in that go to the account: the person's own open ones, never the examples. */
+/** Tasks made on the phone before sign-in that go to the account: the person's own open ones, never the examples, in the order the list shows them. */
 export function tasksToUpload(tasks: readonly Task[]): Task[] {
-  return tasks.filter((task) => !task.example && !task.completed);
+  return tasks.filter((task) => !task.example && !task.completed).sort(byOrder);
 }
 
 /** What stays in the phone's own list after sign-in: only what could not be copied yet, so nothing is copied twice. */

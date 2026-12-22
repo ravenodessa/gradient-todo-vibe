@@ -126,3 +126,8 @@ test("dragging a task reorders only its own section", () => {
   expect(groupTasks(after, "2026-12-19").today.map((t) => t.id)).toEqual(["b", "c", "a"]);
   expect(after.find((t) => t.id === "tomorrow")?.order).toBe(7);
 });
+
+test("tasks copied to the account at sign-in keep the order they were dragged into", () => {
+  const dragged = reorderTasks([task({ id: "a", order: -2 }), task({ id: "b", order: -1 })], ["b", "a"]);
+  expect(tasksToUpload(dragged).map((t) => t.id)).toEqual(["b", "a"]);
+});

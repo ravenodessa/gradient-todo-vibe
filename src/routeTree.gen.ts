@@ -14,9 +14,16 @@ import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as FeaturesRouteImport } from './routes/features'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SyncHistoryRouteImport } from './routes/sync-history'
+import { Route as ApiPublicAccountRouteImport } from './routes/api/public/account'
+import { Route as ApiPublicLinksRouteImport } from './routes/api/public/links'
+import { Route as ApiPublicTasksRouteImport } from './routes/api/public/tasks'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
+import { Route as ApiPublicTasksIdRouteImport } from './routes/api/public/tasks.$id'
+import { Route as ApiPublicTasksIdCompleteRouteImport } from './routes/api/public/tasks.$id.complete'
+import { Route as ApiPublicTasksIdReopenRouteImport } from './routes/api/public/tasks.$id.reopen'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -43,6 +50,11 @@ const FeaturesRoute = FeaturesRouteImport.update({
   path: '/features',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -53,10 +65,41 @@ const SyncHistoryRoute = SyncHistoryRouteImport.update({
   path: '/sync-history',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAccountRoute = ApiPublicAccountRouteImport.update({
+  id: '/api/public/account',
+  path: '/api/public/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicLinksRoute = ApiPublicLinksRouteImport.update({
+  id: '/api/public/links',
+  path: '/api/public/links',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicTasksRoute = ApiPublicTasksRouteImport.update({
+  id: '/api/public/tasks',
+  path: '/api/public/tasks',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
   id: '/api/public/version',
   path: '/api/public/version',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicTasksIdRoute = ApiPublicTasksIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicTasksRoute,
+} as any)
+const ApiPublicTasksIdCompleteRoute =
+  ApiPublicTasksIdCompleteRouteImport.update({
+    id: '/complete',
+    path: '/complete',
+    getParentRoute: () => ApiPublicTasksIdRoute,
+  } as any)
+const ApiPublicTasksIdReopenRoute = ApiPublicTasksIdReopenRouteImport.update({
+  id: '/reopen',
+  path: '/reopen',
+  getParentRoute: () => ApiPublicTasksIdRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -65,9 +108,16 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/favorites': typeof FavoritesRoute
   '/features': typeof FeaturesRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/sync-history': typeof SyncHistoryRoute
+  '/api/public/account': typeof ApiPublicAccountRoute
+  '/api/public/links': typeof ApiPublicLinksRoute
+  '/api/public/tasks': typeof ApiPublicTasksRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/tasks/$id': typeof ApiPublicTasksIdRouteWithChildren
+  '/api/public/tasks/$id/complete': typeof ApiPublicTasksIdCompleteRoute
+  '/api/public/tasks/$id/reopen': typeof ApiPublicTasksIdReopenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -75,9 +125,16 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/favorites': typeof FavoritesRoute
   '/features': typeof FeaturesRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/sync-history': typeof SyncHistoryRoute
+  '/api/public/account': typeof ApiPublicAccountRoute
+  '/api/public/links': typeof ApiPublicLinksRoute
+  '/api/public/tasks': typeof ApiPublicTasksRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/tasks/$id': typeof ApiPublicTasksIdRouteWithChildren
+  '/api/public/tasks/$id/complete': typeof ApiPublicTasksIdCompleteRoute
+  '/api/public/tasks/$id/reopen': typeof ApiPublicTasksIdReopenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -86,9 +143,16 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/favorites': typeof FavoritesRoute
   '/features': typeof FeaturesRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/sync-history': typeof SyncHistoryRoute
+  '/api/public/account': typeof ApiPublicAccountRoute
+  '/api/public/links': typeof ApiPublicLinksRoute
+  '/api/public/tasks': typeof ApiPublicTasksRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/tasks/$id': typeof ApiPublicTasksIdRouteWithChildren
+  '/api/public/tasks/$id/complete': typeof ApiPublicTasksIdCompleteRoute
+  '/api/public/tasks/$id/reopen': typeof ApiPublicTasksIdReopenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -98,9 +162,16 @@ export interface FileRouteTypes {
     | '/auth'
     | '/favorites'
     | '/features'
+    | '/privacy'
     | '/profile'
     | '/sync-history'
+    | '/api/public/account'
+    | '/api/public/links'
+    | '/api/public/tasks'
     | '/api/public/version'
+    | '/api/public/tasks/$id'
+    | '/api/public/tasks/$id/complete'
+    | '/api/public/tasks/$id/reopen'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -108,9 +179,16 @@ export interface FileRouteTypes {
     | '/auth'
     | '/favorites'
     | '/features'
+    | '/privacy'
     | '/profile'
     | '/sync-history'
+    | '/api/public/account'
+    | '/api/public/links'
+    | '/api/public/tasks'
     | '/api/public/version'
+    | '/api/public/tasks/$id'
+    | '/api/public/tasks/$id/complete'
+    | '/api/public/tasks/$id/reopen'
   id:
     | '__root__'
     | '/'
@@ -118,9 +196,16 @@ export interface FileRouteTypes {
     | '/auth'
     | '/favorites'
     | '/features'
+    | '/privacy'
     | '/profile'
     | '/sync-history'
+    | '/api/public/account'
+    | '/api/public/links'
+    | '/api/public/tasks'
     | '/api/public/version'
+    | '/api/public/tasks/$id'
+    | '/api/public/tasks/$id/complete'
+    | '/api/public/tasks/$id/reopen'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -129,8 +214,12 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   FavoritesRoute: typeof FavoritesRoute
   FeaturesRoute: typeof FeaturesRoute
+  PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   SyncHistoryRoute: typeof SyncHistoryRoute
+  ApiPublicAccountRoute: typeof ApiPublicAccountRoute
+  ApiPublicLinksRoute: typeof ApiPublicLinksRoute
+  ApiPublicTasksRoute: typeof ApiPublicTasksRouteWithChildren
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
 }
 
@@ -171,6 +260,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FeaturesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile': {
       id: '/profile'
       path: '/profile'
@@ -185,6 +281,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SyncHistoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/account': {
+      id: '/api/public/account'
+      path: '/api/public/account'
+      fullPath: '/api/public/account'
+      preLoaderRoute: typeof ApiPublicAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/links': {
+      id: '/api/public/links'
+      path: '/api/public/links'
+      fullPath: '/api/public/links'
+      preLoaderRoute: typeof ApiPublicLinksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/tasks': {
+      id: '/api/public/tasks'
+      path: '/api/public/tasks'
+      fullPath: '/api/public/tasks'
+      preLoaderRoute: typeof ApiPublicTasksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/version': {
       id: '/api/public/version'
       path: '/api/public/version'
@@ -192,8 +309,54 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicVersionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/tasks/$id': {
+      id: '/api/public/tasks/$id'
+      path: '/$id'
+      fullPath: '/api/public/tasks/$id'
+      preLoaderRoute: typeof ApiPublicTasksIdRouteImport
+      parentRoute: typeof ApiPublicTasksRoute
+    }
+    '/api/public/tasks/$id/complete': {
+      id: '/api/public/tasks/$id/complete'
+      path: '/complete'
+      fullPath: '/api/public/tasks/$id/complete'
+      preLoaderRoute: typeof ApiPublicTasksIdCompleteRouteImport
+      parentRoute: typeof ApiPublicTasksIdRoute
+    }
+    '/api/public/tasks/$id/reopen': {
+      id: '/api/public/tasks/$id/reopen'
+      path: '/reopen'
+      fullPath: '/api/public/tasks/$id/reopen'
+      preLoaderRoute: typeof ApiPublicTasksIdReopenRouteImport
+      parentRoute: typeof ApiPublicTasksIdRoute
+    }
   }
 }
+
+interface ApiPublicTasksIdRouteChildren {
+  ApiPublicTasksIdCompleteRoute: typeof ApiPublicTasksIdCompleteRoute
+  ApiPublicTasksIdReopenRoute: typeof ApiPublicTasksIdReopenRoute
+}
+
+const ApiPublicTasksIdRouteChildren: ApiPublicTasksIdRouteChildren = {
+  ApiPublicTasksIdCompleteRoute: ApiPublicTasksIdCompleteRoute,
+  ApiPublicTasksIdReopenRoute: ApiPublicTasksIdReopenRoute,
+}
+
+const ApiPublicTasksIdRouteWithChildren =
+  ApiPublicTasksIdRoute._addFileChildren(ApiPublicTasksIdRouteChildren)
+
+interface ApiPublicTasksRouteChildren {
+  ApiPublicTasksIdRoute: typeof ApiPublicTasksIdRouteWithChildren
+}
+
+const ApiPublicTasksRouteChildren: ApiPublicTasksRouteChildren = {
+  ApiPublicTasksIdRoute: ApiPublicTasksIdRouteWithChildren,
+}
+
+const ApiPublicTasksRouteWithChildren = ApiPublicTasksRoute._addFileChildren(
+  ApiPublicTasksRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -201,8 +364,12 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   FavoritesRoute: FavoritesRoute,
   FeaturesRoute: FeaturesRoute,
+  PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   SyncHistoryRoute: SyncHistoryRoute,
+  ApiPublicAccountRoute: ApiPublicAccountRoute,
+  ApiPublicLinksRoute: ApiPublicLinksRoute,
+  ApiPublicTasksRoute: ApiPublicTasksRouteWithChildren,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
 }
 export const routeTree = rootRouteImport

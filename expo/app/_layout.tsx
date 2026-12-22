@@ -9,6 +9,7 @@ import { useLayoutEffect } from "react";
 import { Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { LovableApiGate } from "../components/lovable-api-gate";
 import { LovablePreviewErrorReporter } from "../components/lovable-preview-error-reporter";
 import { isEmbeddedWeb, LovablePreviewSafeArea } from "../components/lovable-preview-safe-area";
 import { LovablePreviewTextSelection } from "../components/lovable-preview-text-selection";
@@ -90,27 +91,32 @@ export default function RootLayout() {
                 <StatusBar style="auto" />
                 <TaskProvider>
                   <ExpandHost>
-                    <Stack
-                      screenOptions={{
-                        headerShown: false,
-                        headerShadowVisible: false,
-                        headerStyle: Platform.OS === "web" ? { backgroundColor: palette[scheme].background } : undefined,
-                        contentStyle: { backgroundColor: palette[scheme].background },
-                        ...platformStackOptions,
-                      }}
-                    >
-                      <Stack.Screen name="index" options={{ headerShown: true, headerLargeTitleEnabled: true }} />
-                      <Stack.Screen
-                        name="task/[id]"
-                        options={{
-                          headerShown: true,
-                          title: t.task,
-                          presentation: "formSheet",
-                          sheetAllowedDetents: "fitToContents",
-                          sheetGrabberVisible: true,
+                    <LovableApiGate>
+                      <Stack
+                        screenOptions={{
+                          headerShown: false,
+                          headerShadowVisible: false,
+                          headerStyle: Platform.OS === "web" ? { backgroundColor: palette[scheme].background } : undefined,
+                          contentStyle: { backgroundColor: palette[scheme].background },
+                          ...platformStackOptions,
                         }}
-                      />
-                    </Stack>
+                      >
+                        <Stack.Screen name="index" options={{ headerShown: true, headerLargeTitleEnabled: true }} />
+                        <Stack.Screen
+                          name="task/[id]"
+                          options={{
+                            headerShown: true,
+                            title: t.task,
+                            presentation: "formSheet",
+                            sheetAllowedDetents: "fitToContents",
+                            sheetGrabberVisible: true,
+                          }}
+                        />
+                        <Stack.Screen name="sign-in" options={{ headerShown: true, title: t.signIn }} />
+                        <Stack.Screen name="account" options={{ headerShown: true, title: t.account }} />
+                        <Stack.Screen name="oauth-callback" options={{ headerShown: false, animation: "none" }} />
+                      </Stack>
+                    </LovableApiGate>
                   </ExpandHost>
                 </TaskProvider>
                 <ToastHost />

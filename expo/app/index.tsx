@@ -4,7 +4,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, SectionList, type TextInputInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { EmptyState, Meter, useNow } from "@/components/native";
+import { EmptyState, HeaderActions, Meter, useNow } from "@/components/native";
 import { TaskRow } from "@/components/tasks/TaskRow";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
@@ -24,7 +24,7 @@ export default function DayScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const toast = useToast();
-  const { tasks, ready, add, complete, update, clearExamples } = useTasks();
+  const { tasks, ready, mode, failed, reload, add, complete, update, clearExamples } = useTasks();
   const now = useNow("minute");
   const today = dayKey(now);
   const input = useRef<TextInputInstance>(null);
@@ -80,6 +80,7 @@ export default function DayScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.background }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <Stack.Screen options={{ title: longDay(now) }} />
+      <HeaderActions actions={[{ icon: "person.circle", label: mode === "account" ? t.account : t.signIn, onPress: () => router.push(mode === "account" ? "/account" : "/sign-in") }]} />
       <SectionList
         sections={ready ? sections : []}
         keyExtractor={(task) => task.id}
@@ -88,12 +89,31 @@ export default function DayScreen() {
         stickySectionHeadersEnabled
         contentContainerStyle={{ ...readable, paddingHorizontal: space.margin, paddingBottom: space.group }}
         ListHeaderComponent={
-          ready && dayTotal > 0 ? (
-            <View className="pb-item pt-stack">
-              <Text className="pb-stack text-[15px] leading-[20px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
-                {t.doneToday(done, dayTotal)}
-              </Text>
-              <Meter bare label={t.doneTodayLabel} value={done} max={dayTotal} valueText={`${done} / ${dayTotal}`} />
+          ready ? (
+            <View>
+              {mode === "guest" ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.syncTitle}. ${t.syncBody}`}
+                  onPress={() => router.push("/sign-in")}
+                  className="mt-stack min-h-[44px] flex-row items-center gap-item rounded-card bg-primary/15 px-inset py-item active:bg-primary/25"
+                >
+                  <SymbolView {...symbolProps("person.circle")} size={24} tintColor={c.primary} />
+                  <View className="flex-1">
+                    <Text className="text-[17px] font-semibold leading-[22px] text-primary">{t.syncTitle}</Text>
+                    <Text className="text-[13px] leading-[18px] text-muted-foreground">{t.syncBody}</Text>
+                  </View>
+                  <SymbolView {...symbolProps("chevron.right")} size={16} tintColor={c.primary} />
+                </Pressable>
+              ) : null}
+              {dayTotal > 0 ? (
+                <View className="pb-item pt-stack">
+                  <Text className="pb-stack text-[15px] leading-[20px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
+                    {t.doneToday(done, dayTotal)}
+                  </Text>
+                  <Meter bare label={t.doneTodayLabel} value={done} max={dayTotal} valueText={`${done} / ${dayTotal}`} />
+                </View>
+              ) : null}
             </View>
           ) : undefined
         }
@@ -122,6 +142,10 @@ export default function DayScreen() {
           ready ? (
             <View className="pt-pause">
               <EmptyState title={t.allClear} description={t.allClearBody} action={{ label: t.addTask, onPress: () => input.current?.focus() }} />
+            </View>
+          ) : failed ? (
+            <View className="pt-pause">
+              <EmptyState title={t.loadFailed} description={t.loadFailedBody} action={{ label: t.retry, onPress: reload }} />
             </View>
           ) : (
             <View className="gap-item pt-group">

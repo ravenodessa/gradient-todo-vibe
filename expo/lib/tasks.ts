@@ -120,3 +120,20 @@ export function completeTask(tasks: readonly Task[], id: string, now: Date, newI
 export function doneOn(tasks: readonly Task[], day: string): number {
   return tasks.filter((task) => task.completed && task.completedAt !== null && dayKey(new Date(task.completedAt)) === day).length;
 }
+
+/** Tasks made on the phone before sign-in that go to the account: the person's own open ones, never the examples. */
+export function tasksToUpload(tasks: readonly Task[]): Task[] {
+  return tasks.filter((task) => !task.example && !task.completed);
+}
+
+/** What stays in the phone's own list after sign-in: only what could not be copied yet, so nothing is copied twice. */
+export function leftOnPhone(tasks: readonly Task[], uploadedIds: ReadonlySet<string>): Task[] {
+  return tasksToUpload(tasks).filter((task) => !uploadedIds.has(task.id));
+}
+
+/** Puts a task back as open and removes the repeat its completion created. */
+export function reopenTask(tasks: readonly Task[], id: string, nextId: string | null): Task[] {
+  return tasks
+    .filter((task) => task.id !== nextId)
+    .map((task) => (task.id === id ? { ...task, completed: false, completedAt: null } : task));
+}

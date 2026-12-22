@@ -7,5 +7,8 @@
 # Phone app
 
 - [x] Add the Android app with the day's task list, adding, completing, repeating, editing and moving tasks.
-- [ ] Connect the phone app to the existing sign-in and cloud task list. Waiting: the phone's connection file to the existing backend is created at the start of the next message; then add sign-in, sync, account deletion and a privacy screen.
+- [x] Connect the phone app to the existing sign-in and cloud task list (sign-in screen, sync, account screen with deletion, privacy page).
+- [ ] Google sign-in on the phone. Waiting: owner adds `p60c7fd6105634c988563f2afa368c73a://oauth-callback` to the Supabase project's Authentication → URL Configuration → Redirect URLs; then try it in an installed app.
+- [ ] Publish, so installed phone apps reach the new task operations. Waiting: owner publishes.
+- [ ] Privacy page: owner reviews the draft text and supplies a contact address.
 - [ ] Check the app on a real Android phone (only the in-editor phone preview was checked).

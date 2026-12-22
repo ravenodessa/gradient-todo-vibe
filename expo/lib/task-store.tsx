@@ -1,17 +1,50 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { AppState } from "react-native";
 
-import { locale } from "./i18n";
-import { addDays, cleanTitle, completeTask, dayKey, topOrder, type Task } from "./tasks";
+import { useToast } from "@/components/ui/Toast";
+
+import {
+  ApiError,
+  completeTask as completeRemote,
+  createTask,
+  deleteTask,
+  listTasks,
+  type ListTasksOutput,
+  reopenTask as reopenRemote,
+  UNKNOWN_ENUM_VALUE,
+  updateTask,
+} from "./api.gen";
+import { locale, t } from "./i18n";
+import { useSession } from "./supabase-auth";
+import {
+  addDays,
+  cleanTitle,
+  completeTask,
+  dayKey,
+  leftOnPhone,
+  nextRecurrenceDate,
+  reopenTask,
+  tasksToUpload,
+  topOrder,
+  type Task,
+} from "./tasks";
 
 const KEY = "tasks.v1";
+// Typing in a title saves on every keystroke; the account gets one save once the typing pauses.
+const SAVE_DELAY = 600;
 
 type Patch = Partial<Pick<Task, "title" | "notes" | "due" | "recurrence">>;
 
 type TaskStore = {
   tasks: readonly Task[];
-  /** False for the first few milliseconds, while the saved list is read. */
+  /** False while the saved list or the account's list is being read. */
   ready: boolean;
+  /** guest: tasks live on this phone only. account: tasks are the signed-in person's, shared with the web app. */
+  mode: "guest" | "account";
+  /** The account's list could not be loaded. */
+  failed: boolean;
+  reload: () => void;
   add: (title: string, due: string) => void;
   /** Each of these returns a way back, for the Undo toast. */
   complete: (id: string) => () => void;
@@ -21,6 +54,7 @@ type TaskStore = {
 };
 
 const Context = createContext<TaskStore | null>(null);
+const noop = () => {};
 
 function newId(): string {
   return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (ch) => {
@@ -28,6 +62,11 @@ function newId(): string {
     return (ch === "x" ? n : (n & 3) | 8).toString(16);
   });
 }
+
+type RemoteTask = ListTasksOutput["tasks"][number];
+
+// A repeat this build does not know reads as no repeat; it is never sent back, so the account keeps its value.
+const fromRemote = (task: RemoteTask): Task => ({ ...task, recurrence: task.recurrence === UNKNOWN_ENUM_VALUE ? null : task.recurrence });
 
 /** What a first launch shows, so the day already has a past and something to tick. */
 function exampleTasks(now: Date): Task[] {
@@ -47,9 +86,46 @@ function exampleTasks(now: Date): Task[] {
 }
 
 export function TaskProvider({ children }: { children: ReactNode }) {
-  const [tasks, setTasks] = useState<readonly Task[]>([]);
-  const [ready, setReady] = useState(false);
-  const latest = useRef<readonly Task[]>([]);
+  const { session, loading } = useSession();
+  const userId = session?.user.id ?? null;
+  const mode = userId ? "account" : "guest";
+  const toast = useToast();
+
+  const [guest, setGuest] = useState<readonly Task[]>([]);
+  const [guestReady, setGuestReady] = useState(false);
+  const [account, setAccount] = useState<readonly Task[]>([]);
+  const [accountReady, setAccountReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  // The newest lists and mode, for callbacks that outlive a render.
+  const live = useRef({ mode, guest, account, accountReady });
+  live.current.mode = mode;
+  live.current.accountReady = accountReady;
+
+  // Saves to the account run one after another, in the order the taps happened.
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const writes = useRef(0);
+  const unsaved = useRef(new Map<string, Patch>());
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const saveGuest = useCallback((next: readonly Task[]) => {
+    live.current.guest = next;
+    setGuest(next);
+    AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
+  }, []);
+
+  const showAccount = useCallback((next: readonly Task[]) => {
+    live.current.account = next;
+    setAccount(next);
+  }, []);
+
+  const apply = useCallback(
+    (make: (list: readonly Task[]) => readonly Task[]) => {
+      if (live.current.mode === "account") showAccount(make(live.current.account));
+      else saveGuest(make(live.current.guest));
+    },
+    [saveGuest, showAccount],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -58,51 +134,197 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       .catch(() => exampleTasks(new Date()))
       .then((list) => {
         if (cancelled) return;
-        latest.current = list;
-        setTasks(list);
-        setReady(true);
+        live.current.guest = list;
+        setGuest(list);
+        setGuestReady(true);
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const commit = useCallback((next: readonly Task[]) => {
-    latest.current = next;
-    setTasks(next);
-    AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
-  }, []);
+  /** Reads the account's list, after every save already on its way. Local changes made meanwhile win. */
+  const reload = useCallback((): Promise<void> => {
+    const run = queue.current.then(async () => {
+      if (live.current.mode !== "account") return;
+      const seen = writes.current;
+      try {
+        const { tasks } = await listTasks();
+        if (live.current.mode !== "account") return;
+        setFailed(false);
+        if (seen !== writes.current || unsaved.current.size) return;
+        showAccount(tasks.map(fromRemote));
+        setAccountReady(true);
+      } catch {
+        if (live.current.mode === "account" && !live.current.accountReady) setFailed(true);
+      }
+    });
+    queue.current = run;
+    return run;
+  }, [showAccount]);
 
-  const change = useCallback(
-    (make: (list: readonly Task[]) => readonly Task[]) => {
-      const before = latest.current;
-      commit(make(before));
-      return () => commit(before);
+  const send = useCallback(
+    (save: () => Promise<unknown>) => {
+      if (live.current.mode !== "account") return;
+      writes.current += 1;
+      const mine = writes.current;
+      queue.current = queue.current.then(async () => {
+        try {
+          await save();
+        } catch {
+          if (live.current.mode !== "account") return;
+          toast.show({
+            message: t.saveFailed,
+            action: {
+              label: t.retry,
+              onPress: () => {
+                send(save);
+                void reload();
+              },
+            },
+          });
+          // Back to what the account really holds, unless newer changes are already on their way.
+          const truth = await listTasks().catch(() => null);
+          if (truth && live.current.mode === "account" && mine === writes.current && !unsaved.current.size) {
+            showAccount(truth.tasks.map(fromRemote));
+          }
+        }
+      });
     },
-    [commit],
+    [reload, showAccount, toast],
   );
 
-  const store = useMemo<TaskStore>(
-    () => ({
+  const flush = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const patches = [...unsaved.current];
+    unsaved.current.clear();
+    for (const [id, patch] of patches) send(() => updateTask({ id, ...patch }));
+  }, [send]);
+
+  const saveLater = useCallback(
+    (id: string, patch: Patch) => {
+      if (live.current.mode !== "account") return;
+      unsaved.current.set(id, { ...unsaved.current.get(id), ...patch });
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(flush, SAVE_DELAY);
+    },
+    [flush],
+  );
+
+  // Sign-in: the person's own tasks from this phone go to the account once, then the account's list loads.
+  useEffect(() => {
+    if (!userId) {
+      showAccount([]);
+      setAccountReady(false);
+      setFailed(false);
+      unsaved.current.clear();
+      return;
+    }
+    if (!guestReady) return;
+    let cancelled = false;
+    void (async () => {
+      const uploaded = new Set<string>();
+      // Last first: each new task goes to the top, so the phone's order survives.
+      for (const task of tasksToUpload(live.current.guest).reverse()) {
+        try {
+          await createTask({ id: task.id, title: task.title, notes: task.notes, due: task.due, recurrence: task.recurrence });
+          uploaded.add(task.id);
+        } catch (error) {
+          // Already there from an interrupted earlier try.
+          if (error instanceof ApiError && error.status === 409) uploaded.add(task.id);
+        }
+      }
+      if (cancelled) return;
+      saveGuest(leftOnPhone(live.current.guest, uploaded));
+      if (uploaded.size) toast.show({ message: t.copied(uploaded.size) });
+      await reload();
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, guestReady, reload, saveGuest, showAccount, toast]);
+
+  // Back in the app: pick up what changed on the web. Leaving it: save what was still being typed.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void reload();
+      else flush();
+    });
+    return () => subscription.remove();
+  }, [reload, flush]);
+
+  const tasks = mode === "account" ? account : guest;
+  const ready = !loading && (mode === "account" ? accountReady : guestReady);
+
+  const store = useMemo<TaskStore>(() => {
+    const current = () => (live.current.mode === "account" ? live.current.account : live.current.guest);
+    const waiting = () => live.current.mode === "account" && !live.current.accountReady;
+    return {
       tasks,
       ready,
+      mode,
+      failed,
+      reload: () => {
+        setFailed(false);
+        void reload();
+      },
       add: (title, due) => {
         const clean = cleanTitle(title);
-        if (!clean) return;
-        change((list) => [
-          { id: newId(), title: clean, notes: null, due, recurrence: null, order: topOrder(list), completed: false, completedAt: null, createdAt: new Date().toISOString() },
+        if (!clean || waiting()) return;
+        const id = newId();
+        apply((list) => [
+          { id, title: clean, notes: null, due, recurrence: null, order: topOrder(list), completed: false, completedAt: null, createdAt: new Date().toISOString() },
           ...list,
         ]);
+        flush();
+        send(() => createTask({ id, title: clean, due }));
       },
-      complete: (id) => change((list) => completeTask(list, id, new Date(), newId())),
-      remove: (id) => change((list) => list.filter((task) => task.id !== id)),
-      update: (id, patch) => change((list) => list.map((task) => (task.id === id ? { ...task, ...patch } : task))),
+      complete: (id) => {
+        const task = current().find((item) => item.id === id);
+        if (!task || task.completed || waiting()) return noop;
+        const now = new Date();
+        const nextId = task.recurrence ? newId() : null;
+        apply((list) => completeTask(list, id, now, nextId ?? newId()));
+        const next = task.recurrence && nextId ? { id: nextId, due: nextRecurrenceDate(task.due ?? dayKey(now), task.recurrence) } : null;
+        flush();
+        send(() => completeRemote(next ? { id, next } : { id }));
+        return () => {
+          apply((list) => reopenTask(list, id, nextId));
+          send(() => reopenRemote(nextId ? { id, nextId } : { id }));
+        };
+      },
+      remove: (id) => {
+        const task = current().find((item) => item.id === id);
+        if (!task || waiting()) return noop;
+        apply((list) => list.filter((item) => item.id !== id));
+        flush();
+        send(() => deleteTask({ id }));
+        return () => {
+          apply((list) => (list.some((item) => item.id === id) ? list : [...list, task]));
+          send(() => createTask({ id, title: task.title, notes: task.notes, due: task.due, recurrence: task.recurrence, order: Math.round(task.order) }));
+        };
+      },
+      update: (id, patch) => {
+        const task = current().find((item) => item.id === id);
+        if (!task || waiting()) return noop;
+        const before: Patch = {};
+        if ("title" in patch) before.title = task.title;
+        if ("notes" in patch) before.notes = task.notes;
+        if ("due" in patch) before.due = task.due;
+        if ("recurrence" in patch) before.recurrence = task.recurrence;
+        apply((list) => list.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+        saveLater(id, patch);
+        return () => {
+          apply((list) => list.map((item) => (item.id === id ? { ...item, ...before } : item)));
+          saveLater(id, before);
+        };
+      },
       clearExamples: () => {
-        change((list) => list.filter((task) => !task.example));
+        apply((list) => list.filter((task) => !task.example));
       },
-    }),
-    [tasks, ready, change],
-  );
+    };
+  }, [tasks, ready, mode, failed, apply, flush, reload, saveLater, send]);
 
   return <Context.Provider value={store}>{children}</Context.Provider>;
 }

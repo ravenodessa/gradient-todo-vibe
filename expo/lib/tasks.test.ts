@@ -1,6 +1,6 @@
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 
-import { cleanNotes, completeTask, groupTasks, nextRecurrenceDate, topOrder, type Task } from "./tasks";
+import { cleanNotes, completeTask, groupTasks, leftOnPhone, nextRecurrenceDate, reopenTask, tasksToUpload, topOrder, type Task } from "./tasks";
 
 const task = (over: Partial<Task>): Task => ({
   id: "a",
@@ -64,4 +64,50 @@ test("a new task goes above the existing ones", () => {
 test("notes are kept to 200 characters", () => {
   expect(cleanNotes("x".repeat(250))).toHaveLength(200);
   expect(cleanNotes("   ")).toBeNull();
+});
+
+const phoneTask = (over: Partial<Task>): Task => ({
+  id: "a",
+  title: "Buy bread",
+  notes: null,
+  due: "2026-12-22",
+  recurrence: null,
+  order: 0,
+  completed: false,
+  completedAt: null,
+  createdAt: "2026-12-22T08:00:00.000Z",
+  ...over,
+});
+
+describe("tasks made on the phone before sign-in", () => {
+  const list = [
+    phoneTask({ id: "mine" }),
+    phoneTask({ id: "example", example: true }),
+    phoneTask({ id: "done", completed: true, completedAt: "2026-12-22T09:00:00.000Z" }),
+  ];
+
+  test("example tasks are never copied to the account", () => {
+    expect(tasksToUpload(list).map((task) => task.id)).toEqual(["mine"]);
+  });
+
+  test("a copied task leaves the phone's list, so a second sign-in copies nothing", () => {
+    const left = leftOnPhone(list, new Set(["mine"]));
+    expect(left).toEqual([]);
+    expect(tasksToUpload(left)).toEqual([]);
+  });
+
+  test("a task that could not be copied stays for the next try", () => {
+    expect(leftOnPhone(list, new Set()).map((task) => task.id)).toEqual(["mine"]);
+  });
+});
+
+describe("undoing a completion", () => {
+  test("the task is open again and the repeat it created is gone", () => {
+    const weekly = phoneTask({ id: "w", recurrence: "weekly" });
+    const done = completeTask([weekly], "w", new Date(2026, 11, 22, 10), "next");
+    expect(done.map((task) => task.id)).toEqual(["w", "next"]);
+    expect(done.find((task) => task.id === "next")?.due).toBe("2026-12-29");
+    const back = reopenTask(done, "w", "next");
+    expect(back).toEqual([weekly]);
+  });
 });

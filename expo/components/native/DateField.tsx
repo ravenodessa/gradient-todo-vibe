@@ -9,13 +9,13 @@ import type { DateFieldProps } from "./types";
 const two = (n: number) => String(n).padStart(2, "0");
 
 /** Web: the browser's own date or time input. The day changes in date mode and the time of day in time mode. */
-export function DateField({ label, value, onChange, mode = "date" }: DateFieldProps) {
+export function DateField({ label, value, onChange, mode = "date", locale }: DateFieldProps) {
   const c = useThemeColors();
   const scheme = useAppColorScheme();
   const time = mode === "time";
   const shown = time
-    ? value.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
-    : value.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    ? value.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })
+    : value.toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric" });
   const field = time
     ? `${two(value.getHours())}:${two(value.getMinutes())}`
     : `${value.getFullYear()}-${two(value.getMonth() + 1)}-${two(value.getDate())}`;

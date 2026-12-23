@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { t } from "@/lib/i18n";
+import { useLanguage, useT } from "@/lib/i18n";
 import { useTasks } from "@/lib/task-store";
 import { addDays, cleanNotes, cleanTitle, dayKey, NOTES_MAX, parseDay, RECURRENCES, TITLE_MAX } from "@/lib/tasks";
 import { space } from "@/lib/theme";
 
 export default function TaskScreen() {
+  const t = useT();
+  const language = useLanguage();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const toast = useToast();
@@ -65,7 +67,7 @@ export default function TaskScreen() {
       </View>
 
       <View className="rounded-card bg-card px-inset py-stack">
-        <DateField label={t.date} value={parseDay(task.due ?? today)} onChange={(date) => update(task.id, { due: dayKey(date) })} />
+        <DateField label={t.date} locale={language} value={parseDay(task.due ?? today)} onChange={(date) => update(task.id, { due: dayKey(date) })} />
         <View className="my-stack h-hairline bg-border" />
         <View className="min-h-[44px] flex-row items-center justify-between">
           <Text>{t.repeat}</Text>

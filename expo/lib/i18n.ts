@@ -1,3 +1,6 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useSyncExternalStore } from "react";
+
 import type { Recurrence } from "./tasks";
 
 const en = {
@@ -78,6 +81,7 @@ const en = {
     other: "Sign-in didn't work. Try again.",
     google: "Google sign-in didn't work. Try again.",
   },
+  language: "Language",
   favorites: "Favorites",
   favorite: "Favorite",
   favoritePlaceholder: "New favorite task",
@@ -183,6 +187,7 @@ const ru: typeof en = {
     other: "Не получилось войти. Попробуйте ещё раз.",
     google: "Не получилось войти через Google. Попробуйте ещё раз.",
   },
+  language: "Язык",
   favorites: "Избранное",
   favorite: "Избранная задача",
   favoritePlaceholder: "Новая избранная задача",
@@ -210,25 +215,74 @@ const ru: typeof en = {
   },
 };
 
-function deviceLocale(): string {
+export type Language = "en" | "ru";
+export type Strings = typeof en;
+
+/** Each language under its own name, as the language menu lists it. */
+export const LANGUAGES: { code: Language; name: string }[] = [
+  { code: "en", name: "English" },
+  { code: "ru", name: "Русский" },
+];
+
+const strings: Record<Language, Strings> = { en, ru };
+
+function deviceLanguage(): Language {
   try {
-    return Intl.DateTimeFormat().resolvedOptions().locale;
+    return Intl.DateTimeFormat().resolvedOptions().locale.toLowerCase().startsWith("ru") ? "ru" : "en";
   } catch {
     return "en";
   }
 }
 
-export const locale = deviceLocale().toLowerCase().startsWith("ru") ? "ru" : "en";
-export const t = locale === "ru" ? ru : en;
+const KEY = "language.v1";
+// The phone's own language until the person picks one; the pick is kept on the phone.
+let language: Language = deviceLanguage();
+let loaded = false;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((listener) => listener());
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+AsyncStorage.getItem(KEY)
+  .then((saved) => {
+    if (saved === "en" || saved === "ru") language = saved;
+  })
+  .catch(() => {})
+  .finally(() => {
+    loaded = true;
+    emit();
+  });
+
+export function setLanguage(next: Language) {
+  if (next === language) return;
+  language = next;
+  AsyncStorage.setItem(KEY, next).catch(() => {});
+  emit();
+}
+
+/** The language right now, for code outside a component. */
+export const getLanguage = () => language;
+/** The strings right now, for code outside a component; a component reads `useT()` so it follows a switch. */
+export const getT = () => strings[language];
+
+const isLoaded = () => loaded;
+/** False until storage has answered which language was picked; the root layout holds its first frame for it. */
+export const useLanguageReady = () => useSyncExternalStore(subscribe, isLoaded, isLoaded);
+export const useLanguage = () => useSyncExternalStore(subscribe, getLanguage, getLanguage);
+export const useT = () => strings[useLanguage()];
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** "Saturday, 19 December": the day as the screen's title. */
 export function longDay(date: Date): string {
-  return capital(date.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" }));
+  return capital(date.toLocaleDateString(language, { weekday: "long", day: "numeric", month: "long" }));
 }
 
 /** "Sat, 19 Dec": a task's date beside its title. */
 export function shortDay(date: Date): string {
-  return capital(date.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" }));
+  return capital(date.toLocaleDateString(language, { weekday: "short", day: "numeric", month: "short" }));
 }

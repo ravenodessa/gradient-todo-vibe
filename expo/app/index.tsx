@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast, useToastClearance } from "@/components/ui/Toast";
 import { success, tick } from "@/lib/haptics";
-import { longDay, t } from "@/lib/i18n";
+import { LANGUAGES, longDay, setLanguage, useLanguage, useT } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { symbolProps } from "@/lib/symbols";
 import { useTasks } from "@/lib/task-store";
@@ -21,6 +21,8 @@ import { space, useThemeColors } from "@/lib/theme";
 type Section = { key: "overdue" | "today" | "tomorrow" | "later"; title: string; data: Task[] };
 
 export default function DayScreen() {
+  const t = useT();
+  const language = useLanguage();
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -44,7 +46,7 @@ export default function DayScreen() {
           { key: "later", title: t.later, data: groups.later },
         ] as Section[]
       ).filter((section) => section.data.length > 0),
-    [groups],
+    [groups, t],
   );
 
   const done = doneOn(tasks, today);
@@ -69,7 +71,7 @@ export default function DayScreen() {
       success();
       toast.show({ message: t.completed, action: { label: t.undo, onPress: undo } });
     },
-    [complete, toast],
+    [complete, toast, t],
   );
   const onTomorrow = useCallback(
     (id: string) => {
@@ -78,7 +80,7 @@ export default function DayScreen() {
       tick();
       toast.show({ message: t.moved, action: { label: t.undo, onPress: undo } });
     },
-    [update, toast],
+    [update, toast, t],
   );
   const onOpen = useCallback(
     (id: string) => {
@@ -99,7 +101,7 @@ export default function DayScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.background }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <Stack.Screen options={{ title: longDay(now) }} />
-      <HeaderActions actions={[{ icon: "star", label: t.favorites, onPress: () => router.push("/favorites") }, { icon: "person.circle", label: mode === "account" ? t.account : t.signIn, onPress: () => router.push(mode === "account" ? "/account" : "/sign-in") }]} />
+      <HeaderActions actions={[{ icon: "globe", label: t.language, menu: LANGUAGES.map(({ code, name }) => ({ label: name, icon: code === language ? "checkmark" : undefined, onPress: () => setLanguage(code) })) }, { icon: "star", label: t.favorites, onPress: () => router.push("/favorites") }, { icon: "person.circle", label: mode === "account" ? t.account : t.signIn, onPress: () => router.push(mode === "account" ? "/account" : "/sign-in") }]} />
       <SortableSections sections={sections} onMove={onMove} dragging={dragging}>
       <SectionList
         sections={ready ? sections : []}

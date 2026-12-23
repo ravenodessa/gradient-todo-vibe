@@ -16,7 +16,7 @@ import {
   UNKNOWN_ENUM_VALUE,
   updateTask,
 } from "./api.gen";
-import { locale, t } from "./i18n";
+import { getLanguage, getT } from "./i18n";
 import { useSession } from "./supabase-auth";
 import {
   addDays,
@@ -78,7 +78,7 @@ const fromRemote = (task: RemoteTask): Task => ({ ...task, recurrence: task.recu
 /** What a first launch shows, so the day already has a past and something to tick. */
 function exampleTasks(now: Date): Task[] {
   const today = dayKey(now);
-  const ru = locale === "ru";
+  const ru = getLanguage() === "ru";
   const earlier = new Date(now.getTime() - 60 * 60 * 1000).toISOString();
   const base = { notes: null, recurrence: null, completed: false, completedAt: null, createdAt: earlier, example: true } as const;
   return [
@@ -181,9 +181,9 @@ export function TaskProvider({ children }: { children: ReactNode }) {
         } catch {
           if (live.current.mode !== "account") return;
           toast.show({
-            message: t.saveFailed,
+            message: getT().saveFailed,
             action: {
-              label: t.retry,
+              label: getT().retry,
               onPress: () => {
                 send(save);
                 void reload();
@@ -244,7 +244,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       }
       if (cancelled) return;
       saveGuest(leftOnPhone(live.current.guest, uploaded));
-      if (uploaded.size) toast.show({ message: t.copied(uploaded.size) });
+      if (uploaded.size) toast.show({ message: getT().copied(uploaded.size) });
       await reload();
     })();
     return () => {

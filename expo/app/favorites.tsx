@@ -11,13 +11,14 @@ import { Text } from "@/components/ui/Text";
 import { useToast, useToastClearance } from "@/components/ui/Toast";
 import { useFavorites } from "@/lib/favorite-store";
 import { success, tick } from "@/lib/haptics";
-import { t } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { symbolProps } from "@/lib/symbols";
 import { TITLE_MAX } from "@/lib/tasks";
 import { space, useThemeColors } from "@/lib/theme";
 
 export default function FavoritesScreen() {
+  const t = useT();
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -39,7 +40,7 @@ export default function FavoritesScreen() {
       success();
       toast.show({ message: t.addedToToday, duration: 1000 });
     },
-    [addToTasks, toast],
+    [addToTasks, toast, t],
   );
   const onPin = useCallback(
     (id: string, pinned: boolean) => {

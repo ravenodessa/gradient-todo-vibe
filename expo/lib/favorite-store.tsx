@@ -14,7 +14,7 @@ import {
   updateFavorite,
 } from "./api.gen";
 import { countUse, type Favorite, sortFavorites } from "./favorites";
-import { t } from "./i18n";
+import { getT } from "./i18n";
 import { useSession } from "./supabase-auth";
 import { newId, useTasks } from "./task-store";
 import { cleanTitle, dayKey } from "./tasks";
@@ -132,7 +132,7 @@ export function FavoriteProvider({ children }: { children: ReactNode }) {
         await save();
       } catch (error) {
         saved = false;
-        if (!quiet && live.current.mode === "account") toast.show({ message: t.saveFailed });
+        if (!quiet && live.current.mode === "account") toast.show({ message: getT().saveFailed });
         if (quiet) throw error;
       } finally {
         busy.current -= 1;

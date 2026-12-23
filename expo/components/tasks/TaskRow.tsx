@@ -4,7 +4,7 @@ import { memo } from "react";
 import { Pressable, View } from "react-native";
 
 import { Text } from "@/components/ui/Text";
-import { shortDay, t } from "@/lib/i18n";
+import { shortDay, useT } from "@/lib/i18n";
 import { symbolProps } from "@/lib/symbols";
 import { parseDay, type Task } from "@/lib/tasks";
 import { useThemeColors } from "@/lib/theme";
@@ -21,6 +21,7 @@ type Props = {
 const isLink = (text: string) => /^https?:\/\/\S+$/i.test(text);
 
 export const TaskRow = memo(function TaskRow({ task, today, onComplete, onOpen, onTomorrow }: Props) {
+  const t = useT();
   const c = useThemeColors();
   const overdue = task.due !== null && task.due < today;
   const dueToday = task.due === today;

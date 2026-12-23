@@ -9,13 +9,14 @@ import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { deleteAccount, getLinks } from "@/lib/api.gen";
-import { t } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { signOut, useSession } from "@/lib/supabase-auth";
 import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
 
 export default function AccountScreen() {
+  const t = useT();
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();

@@ -11,7 +11,7 @@ import { Text } from "@/components/ui/Text";
 import { supabase } from "@/integrations/supabase/client";
 import { getLinks } from "@/lib/api.gen";
 import { signInWithGoogle } from "@/lib/google-sign-in";
-import { t } from "@/lib/i18n";
+import { getT, useT } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { signIn, signUp, useSession } from "@/lib/supabase-auth";
 import { space, useThemeColors } from "@/lib/theme";
@@ -20,6 +20,7 @@ import { space, useThemeColors } from "@/lib/theme";
 function authMessage(error: unknown): string {
   const { code, status, message } = (error ?? {}) as { code?: string; status?: number; message?: string };
   const text = (message ?? "").toLowerCase();
+  const t = getT();
   if (code === "invalid_credentials" || text.includes("invalid login")) return t.authErrors.wrong;
   if (code === "email_not_confirmed" || text.includes("not confirmed")) return t.authErrors.unconfirmed;
   if (code === "user_already_exists" || text.includes("already registered")) return t.authErrors.exists;
@@ -31,6 +32,7 @@ function authMessage(error: unknown): string {
 }
 
 export default function SignInScreen() {
+  const t = useT();
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();

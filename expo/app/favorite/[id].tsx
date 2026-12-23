@@ -7,11 +7,12 @@ import { Input } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
 import { useFavorites } from "@/lib/favorite-store";
 import { success } from "@/lib/haptics";
-import { t } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { TITLE_MAX } from "@/lib/tasks";
 import { space } from "@/lib/theme";
 
 export default function FavoriteScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const toast = useToast();

@@ -29,6 +29,8 @@ export interface DateFieldProps {
   value: Date;
   onChange: (date: Date) => void;
   mode?: "date" | "time";
+  /** Language of the value shown in the field; the phone's own when omitted. The picker itself follows the phone. */
+  locale?: string;
 }
 
 export interface MenuButtonProps {

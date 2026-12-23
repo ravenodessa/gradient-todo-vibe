@@ -33,15 +33,15 @@ function uses24Hour() {
 }
 
 /** The label and a tonal chip holding the value; the chip opens the Material date or time picker dialog. */
-export function DateField({ label, value, onChange, mode = "date" }: DateFieldProps) {
+export function DateField({ label, value, onChange, mode = "date", locale }: DateFieldProps) {
   const c = useThemeColors();
   const m = useMaterial();
   const [open, setOpen] = useState(false);
   const time = mode === "time";
   const icon = useMaterialIcon(time ? "schedule" : "calendar_today", 18);
   const shown = time
-    ? value.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
-    : value.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    ? value.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })
+    : value.toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric" });
   const close = () => setOpen(false);
   return (
     <View style={styles.row}>

@@ -4,7 +4,7 @@ import { Pressable, View } from "react-native";
 
 import { Text } from "@/components/ui/Text";
 import type { Favorite } from "@/lib/favorites";
-import { t } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
 
@@ -16,6 +16,7 @@ type Props = {
 };
 
 export const FavoriteRow = memo(function FavoriteRow({ favorite, onAdd, onOpen, onPin }: Props) {
+  const t = useT();
   const c = useThemeColors();
   return (
     <View className="flex-row items-center">

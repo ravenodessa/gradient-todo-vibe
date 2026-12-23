@@ -29,7 +29,14 @@
       "expo-web-browser",
       "expo-image",
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Todo List listens through the microphone only while you dictate a new task, to turn what you say into the task's text.",
+          "speechRecognitionPermission": "Todo List uses speech recognition to turn the task you dictate into text in the new task field."
+        }
+      ]
     ],
     "android": {
       "package": "app.p60c7fd6105634c988563f2afa368c73a"

@@ -11,12 +11,14 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast, useToastClearance } from "@/components/ui/Toast";
 import { success, tick } from "@/lib/haptics";
+import { dictated, speechLocale } from "@/lib/dictation";
 import { LANGUAGES, longDay, setLanguage, useLanguage, useT } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { symbolProps } from "@/lib/symbols";
 import { useTasks } from "@/lib/task-store";
 import { addDays, dayKey, doneOn, groupTasks, moveItem, TITLE_MAX, type Task } from "@/lib/tasks";
 import { space, useThemeColors } from "@/lib/theme";
+import { useDictation, type DictationProblem } from "@/lib/use-dictation";
 
 type Section = { key: "overdue" | "today" | "tomorrow" | "later"; title: string; data: Task[] };
 
@@ -90,8 +92,23 @@ export default function DayScreen() {
     [router],
   );
 
+  // Dictation adds to what was in the field when the microphone was tapped.
+  const typed = useRef("");
+  const onSpoken = useCallback((spoken: string) => setDraft(dictated(typed.current, spoken, TITLE_MAX)), []);
+  const onVoiceProblem = useCallback(
+    (problem: DictationProblem) => toast.show({ message: problem === "denied" ? t.voiceDenied : problem === "failed" ? t.voiceFailed : t.voiceUnavailable, symbol: "mic.slash" }),
+    [toast, t],
+  );
+  const voice = useDictation(speechLocale(language), onSpoken, onVoiceProblem);
+  const onMic = () => {
+    if (!voice.listening) typed.current = draft;
+    tick();
+    void voice.toggle();
+  };
+
   const submit = (due: string) => {
     if (!draft.trim()) return;
+    voice.cancel();
     add(draft, due);
     tick();
     setDraft("");
@@ -223,18 +240,32 @@ export default function DayScreen() {
             </View>
           ) : null}
           <View className="flex-row items-center gap-stack">
-            <Input
-              ref={input}
-              value={draft}
-              onChangeText={setDraft}
-              placeholder={t.addPlaceholder}
-              accessibilityLabel={t.addPlaceholder}
-              maxLength={TITLE_MAX}
-              returnKeyType="done"
-              submitBehavior="submit"
-              onSubmitEditing={() => submit(today)}
-              className="flex-1 rounded-full border-hairline border-border bg-card text-[17px]"
-            />
+            <View className="flex-1 justify-center">
+              <Input
+                ref={input}
+                value={draft}
+                onChangeText={setDraft}
+                placeholder={voice.listening ? t.listening : t.addPlaceholder}
+                accessibilityLabel={t.addPlaceholder}
+                maxLength={TITLE_MAX}
+                returnKeyType="done"
+                submitBehavior="submit"
+                onSubmitEditing={() => submit(today)}
+                className="rounded-full border-hairline border-border bg-card pr-[48px] text-[17px]"
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={voice.listening ? t.stopDictation : t.dictate}
+                accessibilityHint={voice.available ? undefined : t.voiceUnavailable}
+                accessibilityState={{ selected: voice.listening }}
+                onPress={onMic}
+                className="absolute right-0 h-[44px] w-[44px] items-center justify-center active:opacity-60"
+              >
+                <View className={`h-[32px] w-[32px] items-center justify-center rounded-full ${voice.listening ? "bg-destructive" : ""} ${voice.available ? "" : "opacity-40"}`}>
+                  <SymbolView {...symbolProps(voice.listening ? "mic.slash" : "mic")} size={20} tintColor={voice.listening ? c.destructiveForeground : c.mutedForeground} />
+                </View>
+              </Pressable>
+            </View>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t.addTask}

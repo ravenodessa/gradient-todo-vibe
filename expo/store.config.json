@@ -1,0 +1,33 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Todo List: Daily Task Planner",
+        "subtitle": "Organize, favorite, and finish",
+        "description": "Get everything you need to do out of your head and into one clean place.\n\nTodo List keeps your tasks simple. Add what matters, open any task to see its details, and keep going until your list is clear.\n\nMark your most important tasks as favorites and find them again in a dedicated favorites view, so the things you care about most are never buried.\n\nSign in with your account to keep your tasks tied to you. Reminders through notifications help you remember what is coming up, and quick actions from your home screen let you jump straight in.\n\nThe design is smooth and modern, with gentle haptic feedback and fluid animations that make checking things off feel good.\n\nDownload Todo List and start the day with a plan.",
+        "keywords": [
+          "reminder",
+          "checklist",
+          "productivity",
+          "notes",
+          "goals",
+          "habit",
+          "schedule",
+          "errands",
+          "priority"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Todo List: Daily Task Planner",
+        "shortDescription": "Simple to-do list to organize tasks, save favorites, and get reminders.",
+        "fullDescription": "Keep your day under control with a clean, simple to-do list built around the tasks that matter to you.\n\nAdd tasks in seconds and open any item to see its details. Whether you are planning work, errands, or personal goals, this planner keeps everything in one tidy place so nothing slips through the cracks.\n\nSave your most important items as favorites. A dedicated favorites screen lets you jump back to priority tasks without scrolling through the whole list.\n\nSign in with your account to keep your information connected to you. Notifications can remind you of what is coming up, and quick actions from the launcher let you get to your list faster.\n\nThe interface is modern and smooth, with fluid animations and haptic feedback that make finishing a task satisfying.\n\nKey features:\n- Quick task creation and detail view for each item\n- Favorites to highlight priorities\n- Account sign-in\n- Reminder notifications\n- Launcher quick actions\n- Polished, responsive design\n\nInstall it today and turn a long list of things to do into a clear plan for the day."
+      }
+    }
+  }
+}

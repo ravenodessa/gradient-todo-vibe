@@ -24,6 +24,7 @@ import {
   completeTask,
   dayKey,
   leftOnPhone,
+  orderBelow,
   nextRecurrenceDate,
   reopenTask,
   reorderTasks,
@@ -48,6 +49,8 @@ type TaskStore = {
   failed: boolean;
   reload: () => void;
   add: (title: string, due: string) => void;
+  /** A task made from a template, below that day's other tasks. `save` stores it in the account under the id it is given. Returns that id, or null when nothing was added. */
+  addFrom: (template: Pick<Task, "title" | "notes" | "recurrence">, due: string, save: (taskId: string) => Promise<unknown>) => string | null;
   /** Each of these returns a way back, for the Undo toast. */
   complete: (id: string) => () => void;
   remove: (id: string) => () => void;
@@ -60,7 +63,7 @@ type TaskStore = {
 const Context = createContext<TaskStore | null>(null);
 const noop = () => {};
 
-function newId(): string {
+export function newId(): string {
   return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (ch) => {
     const n = Math.floor(Math.random() * 16);
     return (ch === "x" ? n : (n & 3) | 8).toString(16);
@@ -283,6 +286,18 @@ export function TaskProvider({ children }: { children: ReactNode }) {
         ]);
         flush();
         send(() => createTask({ id, title: clean, due }));
+      },
+      addFrom: (template, due, save) => {
+        const clean = cleanTitle(template.title);
+        if (!clean || waiting()) return null;
+        const id = newId();
+        apply((list) => [
+          ...list,
+          { id, title: clean, notes: template.notes, due, recurrence: template.recurrence, order: orderBelow(list, due), completed: false, completedAt: null, createdAt: new Date().toISOString() },
+        ]);
+        flush();
+        send(() => save(id));
+        return id;
       },
       complete: (id) => {
         const task = current().find((item) => item.id === id);

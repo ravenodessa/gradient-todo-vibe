@@ -18,11 +18,14 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SyncHistoryRouteImport } from './routes/sync-history'
 import { Route as ApiPublicAccountRouteImport } from './routes/api/public/account'
+import { Route as ApiPublicFavoritesRouteImport } from './routes/api/public/favorites'
 import { Route as ApiPublicLinksRouteImport } from './routes/api/public/links'
 import { Route as ApiPublicTasksRouteImport } from './routes/api/public/tasks'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
+import { Route as ApiPublicFavoritesIdRouteImport } from './routes/api/public/favorites.$id'
 import { Route as ApiPublicTasksIdRouteImport } from './routes/api/public/tasks.$id'
 import { Route as ApiPublicTasksReorderRouteImport } from './routes/api/public/tasks.reorder'
+import { Route as ApiPublicFavoritesIdAddRouteImport } from './routes/api/public/favorites.$id.add'
 import { Route as ApiPublicTasksIdCompleteRouteImport } from './routes/api/public/tasks.$id.complete'
 import { Route as ApiPublicTasksIdReopenRouteImport } from './routes/api/public/tasks.$id.reopen'
 
@@ -71,6 +74,11 @@ const ApiPublicAccountRoute = ApiPublicAccountRouteImport.update({
   path: '/api/public/account',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicFavoritesRoute = ApiPublicFavoritesRouteImport.update({
+  id: '/api/public/favorites',
+  path: '/api/public/favorites',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicLinksRoute = ApiPublicLinksRouteImport.update({
   id: '/api/public/links',
   path: '/api/public/links',
@@ -86,6 +94,11 @@ const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
   path: '/api/public/version',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicFavoritesIdRoute = ApiPublicFavoritesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicFavoritesRoute,
+} as any)
 const ApiPublicTasksIdRoute = ApiPublicTasksIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -95,6 +108,11 @@ const ApiPublicTasksReorderRoute = ApiPublicTasksReorderRouteImport.update({
   id: '/reorder',
   path: '/reorder',
   getParentRoute: () => ApiPublicTasksRoute,
+} as any)
+const ApiPublicFavoritesIdAddRoute = ApiPublicFavoritesIdAddRouteImport.update({
+  id: '/add',
+  path: '/add',
+  getParentRoute: () => ApiPublicFavoritesIdRoute,
 } as any)
 const ApiPublicTasksIdCompleteRoute =
   ApiPublicTasksIdCompleteRouteImport.update({
@@ -118,11 +136,14 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/sync-history': typeof SyncHistoryRoute
   '/api/public/account': typeof ApiPublicAccountRoute
+  '/api/public/favorites': typeof ApiPublicFavoritesRouteWithChildren
   '/api/public/links': typeof ApiPublicLinksRoute
   '/api/public/tasks': typeof ApiPublicTasksRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/favorites/$id': typeof ApiPublicFavoritesIdRouteWithChildren
   '/api/public/tasks/$id': typeof ApiPublicTasksIdRouteWithChildren
   '/api/public/tasks/reorder': typeof ApiPublicTasksReorderRoute
+  '/api/public/favorites/$id/add': typeof ApiPublicFavoritesIdAddRoute
   '/api/public/tasks/$id/complete': typeof ApiPublicTasksIdCompleteRoute
   '/api/public/tasks/$id/reopen': typeof ApiPublicTasksIdReopenRoute
 }
@@ -136,11 +157,14 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/sync-history': typeof SyncHistoryRoute
   '/api/public/account': typeof ApiPublicAccountRoute
+  '/api/public/favorites': typeof ApiPublicFavoritesRouteWithChildren
   '/api/public/links': typeof ApiPublicLinksRoute
   '/api/public/tasks': typeof ApiPublicTasksRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/favorites/$id': typeof ApiPublicFavoritesIdRouteWithChildren
   '/api/public/tasks/$id': typeof ApiPublicTasksIdRouteWithChildren
   '/api/public/tasks/reorder': typeof ApiPublicTasksReorderRoute
+  '/api/public/favorites/$id/add': typeof ApiPublicFavoritesIdAddRoute
   '/api/public/tasks/$id/complete': typeof ApiPublicTasksIdCompleteRoute
   '/api/public/tasks/$id/reopen': typeof ApiPublicTasksIdReopenRoute
 }
@@ -155,11 +179,14 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/sync-history': typeof SyncHistoryRoute
   '/api/public/account': typeof ApiPublicAccountRoute
+  '/api/public/favorites': typeof ApiPublicFavoritesRouteWithChildren
   '/api/public/links': typeof ApiPublicLinksRoute
   '/api/public/tasks': typeof ApiPublicTasksRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/favorites/$id': typeof ApiPublicFavoritesIdRouteWithChildren
   '/api/public/tasks/$id': typeof ApiPublicTasksIdRouteWithChildren
   '/api/public/tasks/reorder': typeof ApiPublicTasksReorderRoute
+  '/api/public/favorites/$id/add': typeof ApiPublicFavoritesIdAddRoute
   '/api/public/tasks/$id/complete': typeof ApiPublicTasksIdCompleteRoute
   '/api/public/tasks/$id/reopen': typeof ApiPublicTasksIdReopenRoute
 }
@@ -175,11 +202,14 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sync-history'
     | '/api/public/account'
+    | '/api/public/favorites'
     | '/api/public/links'
     | '/api/public/tasks'
     | '/api/public/version'
+    | '/api/public/favorites/$id'
     | '/api/public/tasks/$id'
     | '/api/public/tasks/reorder'
+    | '/api/public/favorites/$id/add'
     | '/api/public/tasks/$id/complete'
     | '/api/public/tasks/$id/reopen'
   fileRoutesByTo: FileRoutesByTo
@@ -193,11 +223,14 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sync-history'
     | '/api/public/account'
+    | '/api/public/favorites'
     | '/api/public/links'
     | '/api/public/tasks'
     | '/api/public/version'
+    | '/api/public/favorites/$id'
     | '/api/public/tasks/$id'
     | '/api/public/tasks/reorder'
+    | '/api/public/favorites/$id/add'
     | '/api/public/tasks/$id/complete'
     | '/api/public/tasks/$id/reopen'
   id:
@@ -211,11 +244,14 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sync-history'
     | '/api/public/account'
+    | '/api/public/favorites'
     | '/api/public/links'
     | '/api/public/tasks'
     | '/api/public/version'
+    | '/api/public/favorites/$id'
     | '/api/public/tasks/$id'
     | '/api/public/tasks/reorder'
+    | '/api/public/favorites/$id/add'
     | '/api/public/tasks/$id/complete'
     | '/api/public/tasks/$id/reopen'
   fileRoutesById: FileRoutesById
@@ -230,6 +266,7 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   SyncHistoryRoute: typeof SyncHistoryRoute
   ApiPublicAccountRoute: typeof ApiPublicAccountRoute
+  ApiPublicFavoritesRoute: typeof ApiPublicFavoritesRouteWithChildren
   ApiPublicLinksRoute: typeof ApiPublicLinksRoute
   ApiPublicTasksRoute: typeof ApiPublicTasksRouteWithChildren
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
@@ -300,6 +337,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/favorites': {
+      id: '/api/public/favorites'
+      path: '/api/public/favorites'
+      fullPath: '/api/public/favorites'
+      preLoaderRoute: typeof ApiPublicFavoritesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/links': {
       id: '/api/public/links'
       path: '/api/public/links'
@@ -321,6 +365,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicVersionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/favorites/$id': {
+      id: '/api/public/favorites/$id'
+      path: '/$id'
+      fullPath: '/api/public/favorites/$id'
+      preLoaderRoute: typeof ApiPublicFavoritesIdRouteImport
+      parentRoute: typeof ApiPublicFavoritesRoute
+    }
     '/api/public/tasks/$id': {
       id: '/api/public/tasks/$id'
       path: '/$id'
@@ -334,6 +385,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/tasks/reorder'
       preLoaderRoute: typeof ApiPublicTasksReorderRouteImport
       parentRoute: typeof ApiPublicTasksRoute
+    }
+    '/api/public/favorites/$id/add': {
+      id: '/api/public/favorites/$id/add'
+      path: '/add'
+      fullPath: '/api/public/favorites/$id/add'
+      preLoaderRoute: typeof ApiPublicFavoritesIdAddRouteImport
+      parentRoute: typeof ApiPublicFavoritesIdRoute
     }
     '/api/public/tasks/$id/complete': {
       id: '/api/public/tasks/$id/complete'
@@ -351,6 +409,28 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface ApiPublicFavoritesIdRouteChildren {
+  ApiPublicFavoritesIdAddRoute: typeof ApiPublicFavoritesIdAddRoute
+}
+
+const ApiPublicFavoritesIdRouteChildren: ApiPublicFavoritesIdRouteChildren = {
+  ApiPublicFavoritesIdAddRoute: ApiPublicFavoritesIdAddRoute,
+}
+
+const ApiPublicFavoritesIdRouteWithChildren =
+  ApiPublicFavoritesIdRoute._addFileChildren(ApiPublicFavoritesIdRouteChildren)
+
+interface ApiPublicFavoritesRouteChildren {
+  ApiPublicFavoritesIdRoute: typeof ApiPublicFavoritesIdRouteWithChildren
+}
+
+const ApiPublicFavoritesRouteChildren: ApiPublicFavoritesRouteChildren = {
+  ApiPublicFavoritesIdRoute: ApiPublicFavoritesIdRouteWithChildren,
+}
+
+const ApiPublicFavoritesRouteWithChildren =
+  ApiPublicFavoritesRoute._addFileChildren(ApiPublicFavoritesRouteChildren)
 
 interface ApiPublicTasksIdRouteChildren {
   ApiPublicTasksIdCompleteRoute: typeof ApiPublicTasksIdCompleteRoute
@@ -389,6 +469,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   SyncHistoryRoute: SyncHistoryRoute,
   ApiPublicAccountRoute: ApiPublicAccountRoute,
+  ApiPublicFavoritesRoute: ApiPublicFavoritesRouteWithChildren,
   ApiPublicLinksRoute: ApiPublicLinksRoute,
   ApiPublicTasksRoute: ApiPublicTasksRouteWithChildren,
   ApiPublicVersionRoute: ApiPublicVersionRoute,

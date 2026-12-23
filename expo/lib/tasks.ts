@@ -155,3 +155,9 @@ export function reorderTasks(tasks: readonly Task[], ids: readonly string[]): Ta
     return order === undefined ? task : { ...task, order };
   });
 }
+
+/** A task made from a favorite goes below that day's other open tasks, as on the web. */
+export function orderBelow(tasks: readonly Task[], due: string): number {
+  const sameDay = tasks.filter((task) => !task.completed && task.due === due);
+  return sameDay.length ? Math.max(...sameDay.map((task) => task.order)) + 1 : 1;
+}

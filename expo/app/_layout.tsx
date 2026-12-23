@@ -21,6 +21,7 @@ import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { navigationThemes, useAppColorScheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 import { t } from "../lib/i18n";
+import { FavoriteProvider } from "../lib/favorite-store";
 import { TaskProvider } from "../lib/task-store";
 import { palette } from "../lib/theme";
 
@@ -90,6 +91,7 @@ export default function RootLayout() {
                 <OSBridge />
                 <StatusBar style="auto" />
                 <TaskProvider>
+                 <FavoriteProvider>
                   <ExpandHost>
                     <LovableApiGate>
                       <Stack
@@ -112,12 +114,24 @@ export default function RootLayout() {
                             sheetGrabberVisible: true,
                           }}
                         />
+                        <Stack.Screen name="favorites" options={{ headerShown: true, title: t.favorites }} />
+                        <Stack.Screen
+                          name="favorite/[id]"
+                          options={{
+                            headerShown: true,
+                            title: t.favorite,
+                            presentation: "formSheet",
+                            sheetAllowedDetents: "fitToContents",
+                            sheetGrabberVisible: true,
+                          }}
+                        />
                         <Stack.Screen name="sign-in" options={{ headerShown: true, title: t.signIn }} />
                         <Stack.Screen name="account" options={{ headerShown: true, title: t.account }} />
                         <Stack.Screen name="oauth-callback" options={{ headerShown: false, animation: "none" }} />
                       </Stack>
                     </LovableApiGate>
                   </ExpandHost>
+                 </FavoriteProvider>
                 </TaskProvider>
                 <ToastHost />
               </ThemeProvider>

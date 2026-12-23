@@ -99,7 +99,7 @@ export default function DayScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.background }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <Stack.Screen options={{ title: longDay(now) }} />
-      <HeaderActions actions={[{ icon: "person.circle", label: mode === "account" ? t.account : t.signIn, onPress: () => router.push(mode === "account" ? "/account" : "/sign-in") }]} />
+      <HeaderActions actions={[{ icon: "star", label: t.favorites, onPress: () => router.push("/favorites") }, { icon: "person.circle", label: mode === "account" ? t.account : t.signIn, onPress: () => router.push(mode === "account" ? "/account" : "/sign-in") }]} />
       <SortableSections sections={sections} onMove={onMove} dragging={dragging}>
       <SectionList
         sections={ready ? sections : []}

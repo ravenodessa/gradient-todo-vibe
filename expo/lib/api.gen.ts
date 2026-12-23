@@ -35,6 +35,38 @@ function _knownEnums(value: unknown, shape: EnumShape): unknown {
   return value;
 }
 
+export interface AddFavoriteToTasksInput {
+  id: string;
+  taskId: string;
+  due: string;
+}
+export interface AddFavoriteToTasksOutput {
+  task: {
+    id: string;
+    title: string;
+    notes: string | null;
+    due: string | null;
+    recurrence: ("daily" | "weekdays" | "weekends" | "weekly" | "monthly" | "yearly" | "__unknown__") | null;
+    order: number;
+    completed: boolean;
+    completedAt: string | null;
+    createdAt: string;
+  };
+  favorite: {
+    id: string;
+    title: string;
+    notes: string | null;
+    recurrence: ("daily" | "weekdays" | "weekends" | "weekly" | "monthly" | "yearly" | "__unknown__") | null;
+    pinned: boolean;
+    usageCount: number;
+    createdAt: string;
+  };
+}
+export function addFavoriteToTasks(input: AddFavoriteToTasksInput): Promise<AddFavoriteToTasksOutput> {
+  const { id, ...rest } = input;
+  return api.post<AddFavoriteToTasksOutput>(`/api/public/favorites/${encodeURIComponent(String(id))}/add`, rest).then((data) => _knownEnums(data, {"props":{"task":{"props":{"recurrence":{"anyOf":{"string":{"enum":["daily","weekdays","weekends","weekly","monthly","yearly"]}}}}},"favorite":{"props":{"recurrence":{"anyOf":{"string":{"enum":["daily","weekdays","weekends","weekly","monthly","yearly"]}}}}}}}) as AddFavoriteToTasksOutput);
+}
+
 export interface CompleteTaskInput {
   id: string;
   next?: {
@@ -71,6 +103,27 @@ export function completeTask(input: CompleteTaskInput): Promise<CompleteTaskOutp
   return api.post<CompleteTaskOutput>(`/api/public/tasks/${encodeURIComponent(String(id))}/complete`, rest).then((data) => _knownEnums(data, {"props":{"done":{"props":{"recurrence":{"anyOf":{"string":{"enum":["daily","weekdays","weekends","weekly","monthly","yearly"]}}}}},"next":{"anyOf":{"object":{"props":{"recurrence":{"anyOf":{"string":{"enum":["daily","weekdays","weekends","weekly","monthly","yearly"]}}}}}}}}}) as CompleteTaskOutput);
 }
 
+export interface CreateFavoriteInput {
+  id?: string;
+  title: string;
+  notes?: string | null;
+  recurrence?: ("daily" | "weekdays" | "weekends" | "weekly" | "monthly" | "yearly") | null;
+  pinned?: boolean;
+  usageCount?: number;
+}
+export interface CreateFavoriteOutput {
+  id: string;
+  title: string;
+  notes: string | null;
+  recurrence: ("daily" | "weekdays" | "weekends" | "weekly" | "monthly" | "yearly" | "__unknown__") | null;
+  pinned: boolean;
+  usageCount: number;
+  createdAt: string;
+}
+export function createFavorite(input: CreateFavoriteInput): Promise<CreateFavoriteOutput> {
+  return api.post<CreateFavoriteOutput>(`/api/public/favorites`, input).then((data) => _knownEnums(data, {"props":{"recurrence":{"anyOf":{"string":{"enum":["daily","weekdays","weekends","weekly","monthly","yearly"]}}}}}) as CreateFavoriteOutput);
+}
+
 export interface CreateTaskInput {
   id?: string;
   title: string;
@@ -101,6 +154,17 @@ export function deleteAccount(): Promise<DeleteAccountOutput> {
   return api.delete<DeleteAccountOutput>(`/api/public/account`).then((data) => _knownEnums(data, {"props":{"deleted":{"enum":[true]}}}) as DeleteAccountOutput);
 }
 
+export interface DeleteFavoriteInput {
+  id: string;
+}
+export interface DeleteFavoriteOutput {
+  id: string;
+}
+export function deleteFavorite(input: DeleteFavoriteInput): Promise<DeleteFavoriteOutput> {
+  const { id, ...rest } = input;
+  return api.delete<DeleteFavoriteOutput>(`/api/public/favorites/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface DeleteTaskInput {
   id: string;
 }
@@ -117,6 +181,21 @@ export interface GetLinksOutput {
 }
 export function getLinks(): Promise<GetLinksOutput> {
   return api.get<GetLinksOutput>(`/api/public/links`);
+}
+
+export interface ListFavoritesOutput {
+  favorites: {
+    id: string;
+    title: string;
+    notes: string | null;
+    recurrence: ("daily" | "weekdays" | "weekends" | "weekly" | "monthly" | "yearly" | "__unknown__") | null;
+    pinned: boolean;
+    usageCount: number;
+    createdAt: string;
+  }[];
+}
+export function listFavorites(): Promise<ListFavoritesOutput> {
+  return api.get<ListFavoritesOutput>(`/api/public/favorites`).then((data) => _knownEnums(data, {"props":{"favorites":{"items":{"props":{"recurrence":{"anyOf":{"string":{"enum":["daily","weekdays","weekends","weekly","monthly","yearly"]}}}}}}}}) as ListFavoritesOutput);
 }
 
 export interface ListTasksOutput {
@@ -168,6 +247,25 @@ export interface ReorderTasksOutput {
 }
 export function reorderTasks(input: ReorderTasksInput): Promise<ReorderTasksOutput> {
   return api.post<ReorderTasksOutput>(`/api/public/tasks/reorder`, input);
+}
+
+export interface UpdateFavoriteInput {
+  id: string;
+  title?: string;
+  pinned?: boolean;
+}
+export interface UpdateFavoriteOutput {
+  id: string;
+  title: string;
+  notes: string | null;
+  recurrence: ("daily" | "weekdays" | "weekends" | "weekly" | "monthly" | "yearly" | "__unknown__") | null;
+  pinned: boolean;
+  usageCount: number;
+  createdAt: string;
+}
+export function updateFavorite(input: UpdateFavoriteInput): Promise<UpdateFavoriteOutput> {
+  const { id, ...rest } = input;
+  return api.patch<UpdateFavoriteOutput>(`/api/public/favorites/${encodeURIComponent(String(id))}`, rest).then((data) => _knownEnums(data, {"props":{"recurrence":{"anyOf":{"string":{"enum":["daily","weekdays","weekends","weekly","monthly","yearly"]}}}}}) as UpdateFavoriteOutput);
 }
 
 export interface UpdateTaskInput {

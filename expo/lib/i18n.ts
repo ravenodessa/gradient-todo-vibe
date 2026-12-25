@@ -6,6 +6,7 @@ import type { Recurrence } from "./tasks";
 const en = {
   overdue: "Overdue",
   today: "Today",
+  loadingTasks: "Loading your tasks…",
   tomorrow: "Tomorrow",
   later: "Later",
   nextWeek: "Next week",
@@ -118,6 +119,7 @@ const en = {
 const ru: typeof en = {
   overdue: "Просрочено",
   today: "Сегодня",
+  loadingTasks: "Загружаем ваши задачи…",
   tomorrow: "Завтра",
   later: "Позже",
   nextWeek: "Через неделю",

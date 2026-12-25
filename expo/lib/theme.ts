@@ -29,6 +29,7 @@ export const palette = {
     border: "#e4e4ec",
     input: "#ececf3",
     success: "#197a42",
+    glow: "#e4dcff",
   },
   dark: {
     background: "#1a1f2c",
@@ -46,6 +47,7 @@ export const palette = {
     border: "#343c52",
     input: "#2c3447",
     success: "#5fd68a",
+    glow: "#33296b",
   },
 } as const;
 

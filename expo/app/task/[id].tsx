@@ -9,7 +9,7 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { useLanguage, useT } from "@/lib/i18n";
 import { useTasks } from "@/lib/task-store";
-import { addDays, cleanNotes, cleanTitle, dayKey, NOTES_MAX, parseDay, RECURRENCES, TITLE_MAX } from "@/lib/tasks";
+import { addDays, cleanNotes, cleanTitle, dayKey, nextWeekStart, NOTES_MAX, parseDay, RECURRENCES, TITLE_MAX } from "@/lib/tasks";
 import { space } from "@/lib/theme";
 
 export default function TaskScreen() {
@@ -90,6 +90,16 @@ export default function TaskScreen() {
         }}
       >
         {t.moveToTomorrow}
+      </Button>
+      <Button
+        variant="tinted"
+        onPress={() => {
+          update(task.id, { due: nextWeekStart(today) });
+          router.back();
+          toast.show({ message: t.movedToNextWeek });
+        }}
+      >
+        {t.moveToNextWeek}
       </Button>
       <Button
         variant="ghost"

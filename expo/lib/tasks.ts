@@ -41,6 +41,12 @@ export function addDays(key: string, days: number): string {
   return dayKey(date);
 }
 
+/** Monday of the week after the one `today` is in (weeks start on Monday). */
+export function nextWeekStart(today: string): string {
+  const weekday = parseDay(today).getDay();
+  return addDays(today, weekday === 0 ? 1 : 8 - weekday);
+}
+
 /** The next day a repeating task falls on, after `current`. */
 export function nextRecurrenceDate(current: string, recurrence: Recurrence): string {
   const date = parseDay(current);

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { cleanNotes, completeTask, groupTasks, leftOnPhone, moveItem, nextRecurrenceDate, reopenTask, reorderTasks, tasksToUpload, topOrder, type Task } from "./tasks";
+import { cleanNotes, completeTask, groupTasks, leftOnPhone, moveItem, nextRecurrenceDate, nextWeekStart, reopenTask, reorderTasks, tasksToUpload, topOrder, type Task } from "./tasks";
 
 const task = (over: Partial<Task>): Task => ({
   id: "a",
@@ -130,4 +130,11 @@ test("dragging a task reorders only its own section", () => {
 test("tasks copied to the account at sign-in keep the order they were dragged into", () => {
   const dragged = reorderTasks([task({ id: "a", order: -2 }), task({ id: "b", order: -1 })], ["b", "a"]);
   expect(tasksToUpload(dragged).map((t) => t.id)).toEqual(["b", "a"]);
+});
+
+test("next week starts on the Monday after today", () => {
+  // 28 Dec 2026 is a Monday, 3 Jan 2027 a Sunday.
+  expect(nextWeekStart("2026-12-28")).toBe("2027-01-04");
+  expect(nextWeekStart("2026-12-31")).toBe("2027-01-04");
+  expect(nextWeekStart("2027-01-03")).toBe("2027-01-04");
 });

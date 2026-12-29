@@ -118,6 +118,16 @@ export default function RootLayout() {
                             sheetGrabberVisible: true,
                           }}
                         />
+                        <Stack.Screen
+                          name="snooze/[id]"
+                          options={{
+                            headerShown: true,
+                            title: t.snooze,
+                            presentation: "formSheet",
+                            sheetAllowedDetents: "fitToContents",
+                            sheetGrabberVisible: true,
+                          }}
+                        />
                         <Stack.Screen name="favorites" options={{ headerShown: true, title: t.favorites }} />
                         <Stack.Screen
                           name="favorite/[id]"

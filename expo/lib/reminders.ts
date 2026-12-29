@@ -4,15 +4,15 @@ import { Platform } from "react-native";
 
 import { getT } from "./i18n";
 import { defineNotifications } from "./os/notifications";
-import { SNOOZE_MINUTES } from "./tasks";
 
 export const DONE = "done";
 export const SNOOZE = "snooze";
 
 const actions = () => [
   // Completing needs no screen: the task is ticked off while the app stays where it was.
-  { id: DONE, title: getT().reminderDone },
-  { id: SNOOZE, title: getT().reminderSnooze(SNOOZE_MINUTES), snoozeMinutes: SNOOZE_MINUTES },
+  { id: DONE, title: getT().reminderDone, opensApp: false },
+  // A phone shows at most three buttons under a notification, so the choice of how long opens in the app.
+  { id: SNOOZE, title: getT().snooze, opensApp: true },
 ];
 
 export const taskReminders = defineNotifications({
@@ -25,6 +25,6 @@ export function labelReminderActions() {
   if (Platform.OS !== "ios" && Platform.OS !== "android") return;
   Notifications.setNotificationCategoryAsync(
     "task",
-    actions().map((action) => ({ identifier: action.id, buttonTitle: action.title, options: { opensAppToForeground: false } })),
+    actions().map((action) => ({ identifier: action.id, buttonTitle: action.title, options: { opensAppToForeground: !!action.opensApp } })),
   ).catch(() => {});
 }

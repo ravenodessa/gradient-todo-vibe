@@ -2,29 +2,25 @@ import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 
 import { useLanguage } from "@/lib/i18n";
-import { DONE, labelReminderActions, taskReminders } from "@/lib/reminders";
+import { DONE, SNOOZE, labelReminderActions, taskReminders } from "@/lib/reminders";
 import { useTasks } from "@/lib/task-store";
-import { plannedReminders, snoozableTasks, type Reminder, type Task } from "@/lib/tasks";
+import { plannedReminders, type Reminder, type Task } from "@/lib/tasks";
 
 const isLink = (text: string) => /^https?:\/\/\S+$/i.test(text);
 
 /** Keeps the phone's pending notifications equal to the open tasks that have a time. */
 function Schedule({ tasks }: { tasks: readonly Task[] }) {
-  const list = useMemo(() => {
-    const now = new Date();
-    const byId = new Map(tasks.map((task) => [task.id, task]));
-    return [
-      ...plannedReminders(tasks, now).map((reminder: Reminder) => ({
+  const list = useMemo(
+    () =>
+      plannedReminders(tasks, new Date()).map((reminder: Reminder) => ({
         id: reminder.id,
         kind: "task" as const,
         title: reminder.title,
         body: reminder.notes && !isLink(reminder.notes) ? reminder.notes : undefined,
         at: reminder.at,
       })),
-      // Their moment has passed, so nothing new is planned; listing them keeps a snoozed reminder alive.
-      ...snoozableTasks(tasks, now).map((id) => ({ id, kind: "task" as const, title: byId.get(id)?.title ?? "", at: now })),
-    ];
-  }, [tasks]);
+    [tasks],
+  );
   taskReminders.useSchedule(list);
   return null;
 }
@@ -34,13 +30,14 @@ export function TaskReminders() {
   const { tasks, ready, complete } = useTasks();
   const router = useRouter();
   const language = useLanguage();
-  const [tapped, setTapped] = useState<string | null>(null);
+  const [tapped, setTapped] = useState<{ id: string; snooze: boolean } | null>(null);
   const [finished, setFinished] = useState<string[]>([]);
 
   useEffect(() => labelReminderActions(), [language]);
 
   taskReminders.useAction("task", (event) => {
-    if (event.action === "open") setTapped(event.id);
+    if (event.action === "open") setTapped({ id: event.id, snooze: false });
+    if (event.action === SNOOZE) setTapped({ id: event.id, snooze: true });
     if (event.action === DONE) setFinished((ids) => [...ids, event.id]);
   });
 
@@ -55,7 +52,7 @@ export function TaskReminders() {
   useEffect(() => {
     if (!tapped || !ready) return;
     setTapped(null);
-    if (tasks.some((task) => task.id === tapped && !task.completed)) router.push(`/task/${tapped}`);
+    if (tasks.some((task) => task.id === tapped.id && !task.completed)) router.push(tapped.snooze ? `/snooze/${tapped.id}` : `/task/${tapped.id}`);
   }, [tapped, ready, tasks, router]);
 
   // Until the list is loaded nothing is known, so reminders already planned stay as they are.

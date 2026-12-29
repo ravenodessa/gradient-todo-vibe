@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { snoozableTasks, cleanNotes, completeTask, defaultTime, momentOf, plannedReminders, remindAt, timeFromMoment, timeKey, groupTasks, leftOnPhone, moveItem, moveOverdue, nextRecurrenceDate, nextWeekStart, reopenTask, reorderTasks, tasksToUpload, topOrder, type Task } from "./tasks";
+import { snoozed, cleanNotes, completeTask, defaultTime, momentOf, plannedReminders, remindAt, timeFromMoment, timeKey, groupTasks, leftOnPhone, moveItem, moveOverdue, nextRecurrenceDate, nextWeekStart, reopenTask, reorderTasks, tasksToUpload, topOrder, type Task } from "./tasks";
 
 const task = (over: Partial<Task>): Task => ({
   id: "a",
@@ -206,17 +206,14 @@ test("moving all overdue tasks touches only the open ones dated before today", (
   expect(moveOverdue(list, "2026-12-29", "2026-12-30")[0]).toMatchObject({ time: "09:30", recurrence: "weekly", order: 4 });
 });
 
-test("a snoozed reminder lasts only while its task is open and its time has come", () => {
-  const now = new Date(2026, 11, 29, 12, 0);
-  expect(
-    snoozableTasks(
-      [
-        task({ id: "rang", due: "2026-12-29", time: "11:50" }),
-        task({ id: "ahead", due: "2026-12-29", time: "12:30" }),
-        task({ id: "done", due: "2026-12-29", time: "11:00", completed: true, completedAt: "2026-12-29T09:00:00.000Z" }),
-        task({ id: "no-time", due: "2026-12-28" }),
-      ],
-      now,
-    ),
-  ).toEqual(["rang"]);
+test("snoozing a reminder moves the task by the chosen minutes, or to tomorrow at its own time", () => {
+  const now = new Date(2026, 11, 29, 15, 26);
+  const item = { time: "15:00" };
+  expect(snoozed(item, now, 10)).toEqual({ due: "2026-12-29", time: "15:36" });
+  expect(snoozed(item, now, 30)).toEqual({ due: "2026-12-29", time: "15:56" });
+  expect(snoozed(item, now, 60)).toEqual({ due: "2026-12-29", time: "16:26" });
+  expect(snoozed(item, now, 120)).toEqual({ due: "2026-12-29", time: "17:26" });
+  expect(snoozed(item, now, "tomorrow")).toEqual({ due: "2026-12-30", time: "15:00" });
+  // Late in the evening the new moment falls on the next day.
+  expect(snoozed(item, new Date(2026, 11, 31, 23, 30), 60)).toEqual({ due: "2027-01-01", time: "00:30" });
 });

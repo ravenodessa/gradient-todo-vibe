@@ -87,17 +87,15 @@ export function plannedReminders(tasks: readonly Task[], now: Date, limit = REMI
     .slice(0, limit);
 }
 
-/** How long "Snooze" on a reminder puts it off. */
-export const SNOOZE_MINUTES = 10;
+/** What "Snooze" on a reminder offers: minutes from now, or tomorrow. */
+export const SNOOZE_OPTIONS = [10, 30, 60, 120, "tomorrow"] as const;
+export type Snooze = (typeof SNOOZE_OPTIONS)[number];
 
-/**
- * Open tasks whose time has come. They get no new reminder, but a reminder snoozed from the notification
- * belongs to one of them and lasts only while its task is still open.
- */
-export function snoozableTasks(tasks: readonly Task[], now: Date): string[] {
-  return tasks
-    .filter((task) => !task.completed && task.due && task.time && momentOf(task.due, task.time).getTime() <= now.getTime())
-    .map((task) => task.id);
+/** The day and time a snoozed task moves to: that many minutes from now, or tomorrow at the time it already had. */
+export function snoozed(task: Pick<Task, "time">, now: Date, option: Snooze): { due: string; time: string } {
+  if (option === "tomorrow") return { due: addDays(dayKey(now), 1), time: task.time ?? timeKey(now) };
+  const moment = new Date(now.getTime() + option * 60_000);
+  return { due: dayKey(moment), time: timeKey(moment) };
 }
 
 /** Monday of the week after the one `today` is in (weeks start on Monday). */

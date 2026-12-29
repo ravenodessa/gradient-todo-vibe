@@ -87,6 +87,19 @@ export function plannedReminders(tasks: readonly Task[], now: Date, limit = REMI
     .slice(0, limit);
 }
 
+/** How long "Snooze" on a reminder puts it off. */
+export const SNOOZE_MINUTES = 10;
+
+/**
+ * Open tasks whose time has come. They get no new reminder, but a reminder snoozed from the notification
+ * belongs to one of them and lasts only while its task is still open.
+ */
+export function snoozableTasks(tasks: readonly Task[], now: Date): string[] {
+  return tasks
+    .filter((task) => !task.completed && task.due && task.time && momentOf(task.due, task.time).getTime() <= now.getTime())
+    .map((task) => task.id);
+}
+
 /** Monday of the week after the one `today` is in (weeks start on Monday). */
 export function nextWeekStart(today: string): string {
   const weekday = parseDay(today).getDay();

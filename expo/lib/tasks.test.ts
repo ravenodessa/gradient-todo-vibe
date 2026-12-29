@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { cleanNotes, completeTask, defaultTime, momentOf, plannedReminders, remindAt, timeFromMoment, timeKey, groupTasks, leftOnPhone, moveItem, moveOverdue, nextRecurrenceDate, nextWeekStart, reopenTask, reorderTasks, tasksToUpload, topOrder, type Task } from "./tasks";
+import { snoozableTasks, cleanNotes, completeTask, defaultTime, momentOf, plannedReminders, remindAt, timeFromMoment, timeKey, groupTasks, leftOnPhone, moveItem, moveOverdue, nextRecurrenceDate, nextWeekStart, reopenTask, reorderTasks, tasksToUpload, topOrder, type Task } from "./tasks";
 
 const task = (over: Partial<Task>): Task => ({
   id: "a",
@@ -204,4 +204,19 @@ test("moving all overdue tasks touches only the open ones dated before today", (
   expect(due(moveOverdue(list, "2026-12-29", "2026-12-29"))).toEqual({ old: "2026-12-29", older: "2026-12-29", done: "2026-12-20", today: "2026-12-29", later: "2027-01-05", undated: null });
   expect(due(moveOverdue(list, "2026-12-29", "2026-12-30"))).toEqual({ old: "2026-12-30", older: "2026-12-30", done: "2026-12-20", today: "2026-12-29", later: "2027-01-05", undated: null });
   expect(moveOverdue(list, "2026-12-29", "2026-12-30")[0]).toMatchObject({ time: "09:30", recurrence: "weekly", order: 4 });
+});
+
+test("a snoozed reminder lasts only while its task is open and its time has come", () => {
+  const now = new Date(2026, 11, 29, 12, 0);
+  expect(
+    snoozableTasks(
+      [
+        task({ id: "rang", due: "2026-12-29", time: "11:50" }),
+        task({ id: "ahead", due: "2026-12-29", time: "12:30" }),
+        task({ id: "done", due: "2026-12-29", time: "11:00", completed: true, completedAt: "2026-12-29T09:00:00.000Z" }),
+        task({ id: "no-time", due: "2026-12-28" }),
+      ],
+      now,
+    ),
+  ).toEqual(["rang"]);
 });

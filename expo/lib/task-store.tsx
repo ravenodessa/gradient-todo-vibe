@@ -24,6 +24,7 @@ import {
   completeTask,
   dayKey,
   leftOnPhone,
+  moveOverdue,
   orderBelow,
   remindAt,
   timeFromMoment,
@@ -57,6 +58,8 @@ type TaskStore = {
   complete: (id: string) => () => void;
   remove: (id: string) => () => void;
   update: (id: string, patch: Patch) => () => void;
+  /** Moves every overdue task to that day. Returns how many moved and a way back. */
+  moveOverdue: (to: string) => { count: number; undo: () => void };
   /** The tasks of one section in their new order, top to bottom. */
   reorder: (ids: readonly string[]) => void;
   clearExamples: () => void;
@@ -354,6 +357,23 @@ export function TaskProvider({ children }: { children: ReactNode }) {
         return () => {
           apply((list) => list.map((item) => (item.id === id ? { ...item, ...before } : item)));
           saveLater(id, before);
+        };
+      },
+      moveOverdue: (to) => {
+        const today = dayKey(new Date());
+        const before = current().filter((task) => !task.completed && task.due !== null && task.due < today);
+        if (!before.length || waiting()) return { count: 0, undo: noop };
+        apply((list) => moveOverdue(list, today, to));
+        for (const task of before) saveLater(task.id, { due: to });
+        return {
+          count: before.length,
+          undo: () => {
+            // Only tasks still on the day they were moved to go back: one changed since keeps its change.
+            const back = new Map(before.map((task) => [task.id, task.due]));
+            const returned = current().filter((task) => back.has(task.id) && task.due === to);
+            apply((list) => list.map((task) => (back.has(task.id) && task.due === to ? { ...task, due: back.get(task.id) ?? null } : task)));
+            for (const task of returned) saveLater(task.id, { due: back.get(task.id) ?? null });
+          },
         };
       },
       reorder: (ids) => {

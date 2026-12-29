@@ -29,7 +29,7 @@ export default function DayScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const toast = useToast();
-  const { tasks, ready, mode, failed, reload, add, complete, update, reorder, clearExamples } = useTasks();
+  const { tasks, ready, mode, failed, reload, add, complete, update, reorder, moveOverdue, clearExamples } = useTasks();
   const now = useNow("minute");
   const today = dayKey(now);
   const input = useRef<TextInputInstance>(null);
@@ -84,6 +84,13 @@ export default function DayScreen() {
     },
     [update, toast, t],
   );
+  const onMoveOverdue = (tomorrow: boolean) => {
+    const day = dayKey(new Date());
+    const { count, undo } = moveOverdue(tomorrow ? addDays(day, 1) : day);
+    if (!count) return;
+    tick();
+    toast.show({ message: t.overdueMoved(count, tomorrow), action: { label: t.undo, onPress: undo } });
+  };
   const onOpen = useCallback(
     (id: string) => {
       if (dragging.current) return;
@@ -158,7 +165,8 @@ export default function DayScreen() {
           ) : undefined
         }
         renderSectionHeader={({ section }) => (
-          <View className="flex-row items-center gap-stack bg-background pb-inline pt-margin">
+          <View className="bg-background pt-margin">
+          <View className="flex-row items-center gap-stack pb-inline">
             {section.key === "overdue" ? <SymbolView {...symbolProps("exclamationmark.triangle")} size={15} tintColor={c.destructive} /> : null}
             <Text accessibilityRole="header" className={`text-[13px] font-semibold uppercase leading-[18px] tracking-wide ${section.key === "overdue" ? "text-destructive" : "text-muted-foreground"}`}>
               {section.title}
@@ -166,6 +174,26 @@ export default function DayScreen() {
             <Text className="text-[13px] leading-[18px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
               {section.data.length}
             </Text>
+          </View>
+            {section.key === "overdue" ? (
+              <View className="flex-row gap-stack pb-stack pt-inline">
+                {[
+                  { label: t.allToToday, hint: t.moveOverdueToToday, tomorrow: false },
+                  { label: t.allToTomorrow, hint: t.moveOverdueToTomorrow, tomorrow: true },
+                ].map((move) => (
+                  <Pressable
+                    key={move.label}
+                    accessibilityRole="button"
+                    accessibilityLabel={move.hint}
+                    onPress={() => onMoveOverdue(move.tomorrow)}
+                    className="min-h-[44px] flex-1 flex-row items-center justify-center gap-inline rounded-control bg-primary/15 px-stack active:bg-primary/25"
+                  >
+                    <SymbolView {...symbolProps(move.tomorrow ? "arrow.right" : "arrow.down")} size={15} tintColor={c.primary} />
+                    <Text className="text-[15px] font-semibold text-primary">{move.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
           </View>
         )}
         renderItem={({ item, section }) => (

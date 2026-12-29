@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { cleanNotes, completeTask, defaultTime, momentOf, plannedReminders, remindAt, timeFromMoment, timeKey, groupTasks, leftOnPhone, moveItem, nextRecurrenceDate, nextWeekStart, reopenTask, reorderTasks, tasksToUpload, topOrder, type Task } from "./tasks";
+import { cleanNotes, completeTask, defaultTime, momentOf, plannedReminders, remindAt, timeFromMoment, timeKey, groupTasks, leftOnPhone, moveItem, moveOverdue, nextRecurrenceDate, nextWeekStart, reopenTask, reorderTasks, tasksToUpload, topOrder, type Task } from "./tasks";
 
 const task = (over: Partial<Task>): Task => ({
   id: "a",
@@ -188,4 +188,20 @@ describe("a task's time and its reminder", () => {
     const many = Array.from({ length: 5 }, (_, index) => task({ id: `t${index}`, due: "2026-12-30", time: `1${index}:00` }));
     expect(plannedReminders(many, new Date(2026, 11, 29, 12), 3).map((reminder) => reminder.id)).toEqual(["t0", "t1", "t2"]);
   });
+});
+
+test("moving all overdue tasks touches only the open ones dated before today", () => {
+  const list = [
+    task({ id: "old", due: "2026-12-20", time: "09:30", recurrence: "weekly", order: 4 }),
+    task({ id: "older", due: "2026-11-02" }),
+    task({ id: "done", due: "2026-12-20", completed: true, completedAt: "2026-12-21T08:00:00.000Z" }),
+    task({ id: "today", due: "2026-12-29" }),
+    task({ id: "later", due: "2027-01-05" }),
+    task({ id: "undated", due: null }),
+  ];
+  const due = (moved: Task[]) => Object.fromEntries(moved.map((item) => [item.id, item.due]));
+
+  expect(due(moveOverdue(list, "2026-12-29", "2026-12-29"))).toEqual({ old: "2026-12-29", older: "2026-12-29", done: "2026-12-20", today: "2026-12-29", later: "2027-01-05", undated: null });
+  expect(due(moveOverdue(list, "2026-12-29", "2026-12-30"))).toEqual({ old: "2026-12-30", older: "2026-12-30", done: "2026-12-20", today: "2026-12-29", later: "2027-01-05", undated: null });
+  expect(moveOverdue(list, "2026-12-29", "2026-12-30")[0]).toMatchObject({ time: "09:30", recurrence: "weekly", order: 4 });
 });

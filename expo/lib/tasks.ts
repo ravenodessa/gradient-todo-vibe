@@ -136,6 +136,11 @@ export function groupTasks(tasks: readonly Task[], today: string): TaskGroups {
   };
 }
 
+/** Every overdue open task lands on `to`; a task's time of day, repeat and place in the list stay as they were. */
+export function moveOverdue(tasks: readonly Task[], today: string, to: string): Task[] {
+  return tasks.map((task) => (!task.completed && task.due !== null && task.due < today ? { ...task, due: to } : task));
+}
+
 /** A new task goes to the top of its list. */
 export function topOrder(tasks: readonly Task[]): number {
   return tasks.length ? Math.min(...tasks.map((task) => task.order)) - 1 : 0;

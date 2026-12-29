@@ -4,7 +4,7 @@ import { memo } from "react";
 import { Pressable, View } from "react-native";
 
 import { Text } from "@/components/ui/Text";
-import { shortDay, useT } from "@/lib/i18n";
+import { clock, shortDay, useT } from "@/lib/i18n";
 import { symbolProps } from "@/lib/symbols";
 import { parseDay, type Task } from "@/lib/tasks";
 import { useThemeColors } from "@/lib/theme";
@@ -50,6 +50,14 @@ export const TaskRow = memo(function TaskRow({ task, today, onComplete, onOpen, 
         {task.due || task.recurrence ? (
           <View className="mt-[2px] flex-row items-center gap-stack">
             {task.due ? <Text className={`text-[13px] leading-[18px] ${dateClass}`}>{shortDay(parseDay(task.due))}</Text> : null}
+            {task.due && task.time ? (
+              <View className="flex-row items-center gap-inline">
+                <SymbolView {...symbolProps("bell")} size={13} tintColor={c.mutedForeground} />
+                <Text className="text-[13px] leading-[18px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
+                  {clock(task.time)}
+                </Text>
+              </View>
+            ) : null}
             {task.recurrence ? (
               <View className="flex-row items-center gap-inline">
                 <SymbolView {...symbolProps("repeat")} size={13} tintColor={c.mutedForeground} />

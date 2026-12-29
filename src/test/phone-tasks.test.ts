@@ -7,6 +7,7 @@ const row = (over: Partial<TaskRow>): TaskRow => ({
   title: "Pay the internet bill",
   notes: null,
   due_date: "2026-12-22",
+  reminder_time: null,
   recurrence_type: null,
   order_index: 0,
   completed: false,
@@ -35,6 +36,12 @@ describe("tasks the phone app gets", () => {
     const [task] = phoneTasks([row({ completed: true, archived: true, updated_at: "2026-12-21T10:00:00+00:00" })], since);
     expect(task?.completed).toBe(true);
     expect(task?.completedAt).toBe("2026-12-21T10:00:00.000Z");
+  });
+
+  it("gives the reminder moment of a task that has a time, and none for a task without one", () => {
+    const [timed, plain] = phoneTasks([row({ reminder_time: "2026-12-22T14:30:00+02:00" }), row({})], since);
+    expect(timed?.remindAt).toBe("2026-12-22T12:30:00.000Z");
+    expect(plain?.remindAt).toBeNull();
   });
 
   it("reads a repeat it does not know as no repeat", () => {

@@ -17,6 +17,7 @@ import { LovableSimulatorGuard } from "../components/lovable-simulator-guard";
 import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { Splash } from "../components/Splash";
+import { TaskReminders } from "../components/tasks/TaskReminders";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { navigationThemes, useAppColorScheme } from "../lib/theme";
@@ -134,6 +135,7 @@ export default function RootLayout() {
                       </Stack>
                     </LovableApiGate>
                   </ExpandHost>
+                  <TaskReminders />
                   <Splash />
                  </FavoriteProvider>
                 </TaskProvider>

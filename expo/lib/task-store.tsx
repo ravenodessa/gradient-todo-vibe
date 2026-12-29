@@ -25,6 +25,8 @@ import {
   dayKey,
   leftOnPhone,
   orderBelow,
+  remindAt,
+  timeFromMoment,
   nextRecurrenceDate,
   reopenTask,
   reorderTasks,
@@ -37,7 +39,7 @@ const KEY = "tasks.v1";
 // Typing in a title saves on every keystroke; the account gets one save once the typing pauses.
 const SAVE_DELAY = 600;
 
-type Patch = Partial<Pick<Task, "title" | "notes" | "due" | "recurrence">>;
+type Patch = Partial<Pick<Task, "title" | "notes" | "due" | "time" | "recurrence">>;
 
 type TaskStore = {
   tasks: readonly Task[];
@@ -73,14 +75,21 @@ export function newId(): string {
 type RemoteTask = ListTasksOutput["tasks"][number];
 
 // A repeat this build does not know reads as no repeat; it is never sent back, so the account keeps its value.
-const fromRemote = (task: RemoteTask): Task => ({ ...task, recurrence: task.recurrence === UNKNOWN_ENUM_VALUE ? null : task.recurrence });
+const fromRemote = ({ remindAt: moment, ...task }: RemoteTask): Task => ({
+  ...task,
+  time: timeFromMoment(moment, task.due),
+  recurrence: task.recurrence === UNKNOWN_ENUM_VALUE ? null : task.recurrence,
+});
+
+// Tasks saved on the phone before tasks had a time.
+const fromSaved = (task: Task): Task => ({ ...task, time: task.time ?? null });
 
 /** What a first launch shows, so the day already has a past and something to tick. */
 function exampleTasks(now: Date): Task[] {
   const today = dayKey(now);
   const ru = getLanguage() === "ru";
   const earlier = new Date(now.getTime() - 60 * 60 * 1000).toISOString();
-  const base = { notes: null, recurrence: null, completed: false, completedAt: null, createdAt: earlier, example: true } as const;
+  const base = { notes: null, time: null, recurrence: null, completed: false, completedAt: null, createdAt: earlier, example: true } as const;
   return [
     { ...base, id: newId(), title: ru ? "Оплатить интернет" : "Pay the internet bill", due: addDays(today, -1), recurrence: "monthly", order: 0 },
     { ...base, id: newId(), title: ru ? "Зарядить наушники" : "Charge the headphones", due: today, order: 1 },
@@ -137,7 +146,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     AsyncStorage.getItem(KEY)
-      .then((saved) => (saved ? (JSON.parse(saved) as Task[]) : exampleTasks(new Date())))
+      .then((saved) => (saved ? (JSON.parse(saved) as Task[]).map(fromSaved) : exampleTasks(new Date())))
       .catch(() => exampleTasks(new Date()))
       .then((list) => {
         if (cancelled) return;
@@ -206,7 +215,12 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     timer.current = null;
     const patches = [...unsaved.current];
     unsaved.current.clear();
-    for (const [id, patch] of patches) send(() => updateTask({ id, ...patch }));
+    for (const [id, { time: _time, ...patch }] of patches) {
+      // The account keeps a task's time as one moment, so a new day or a new time both move it.
+      const task = live.current.account.find((item) => item.id === id);
+      const moment = _time !== undefined || patch.due !== undefined ? { remindAt: task ? remindAt(task) : null } : {};
+      send(() => updateTask({ id, ...patch, ...moment }));
+    }
   }, [send]);
 
   const saveLater = useCallback(
@@ -235,7 +249,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       // Last first: each new task goes to the top, so the phone's order survives.
       for (const task of tasksToUpload(live.current.guest).reverse()) {
         try {
-          await createTask({ id: task.id, title: task.title, notes: task.notes, due: task.due, recurrence: task.recurrence });
+          await createTask({ id: task.id, title: task.title, notes: task.notes, due: task.due, remindAt: remindAt(task), recurrence: task.recurrence });
           uploaded.add(task.id);
         } catch (error) {
           // Already there from an interrupted earlier try.
@@ -281,7 +295,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
         if (!clean || waiting()) return;
         const id = newId();
         apply((list) => [
-          { id, title: clean, notes: null, due, recurrence: null, order: topOrder(list), completed: false, completedAt: null, createdAt: new Date().toISOString() },
+          { id, title: clean, notes: null, due, time: null, recurrence: null, order: topOrder(list), completed: false, completedAt: null, createdAt: new Date().toISOString() },
           ...list,
         ]);
         flush();
@@ -293,7 +307,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
         const id = newId();
         apply((list) => [
           ...list,
-          { id, title: clean, notes: template.notes, due, recurrence: template.recurrence, order: orderBelow(list, due), completed: false, completedAt: null, createdAt: new Date().toISOString() },
+          { id, title: clean, notes: template.notes, due, time: null, recurrence: template.recurrence, order: orderBelow(list, due), completed: false, completedAt: null, createdAt: new Date().toISOString() },
         ]);
         flush();
         send(() => save(id));
@@ -305,7 +319,9 @@ export function TaskProvider({ children }: { children: ReactNode }) {
         const now = new Date();
         const nextId = task.recurrence ? newId() : null;
         apply((list) => completeTask(list, id, now, nextId ?? newId()));
-        const next = task.recurrence && nextId ? { id: nextId, due: nextRecurrenceDate(task.due ?? dayKey(now), task.recurrence) } : null;
+        const nextDue = task.recurrence ? nextRecurrenceDate(task.due ?? dayKey(now), task.recurrence) : null;
+        // The repeat keeps the time of day, on its own date.
+        const next = nextDue && nextId ? { id: nextId, due: nextDue, remindAt: remindAt({ due: nextDue, time: task.due ? task.time : null }) } : null;
         flush();
         send(() => completeRemote(next ? { id, next } : { id }));
         return () => {
@@ -321,7 +337,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
         send(() => deleteTask({ id }));
         return () => {
           apply((list) => (list.some((item) => item.id === id) ? list : [...list, task]));
-          send(() => createTask({ id, title: task.title, notes: task.notes, due: task.due, recurrence: task.recurrence, order: Math.round(task.order) }));
+          send(() => createTask({ id, title: task.title, notes: task.notes, due: task.due, remindAt: remindAt(task), recurrence: task.recurrence, order: Math.round(task.order) }));
         };
       },
       update: (id, patch) => {
@@ -331,6 +347,7 @@ export function TaskProvider({ children }: { children: ReactNode }) {
         if ("title" in patch) before.title = task.title;
         if ("notes" in patch) before.notes = task.notes;
         if ("due" in patch) before.due = task.due;
+        if ("time" in patch) before.time = task.time;
         if ("recurrence" in patch) before.recurrence = task.recurrence;
         apply((list) => list.map((item) => (item.id === id ? { ...item, ...patch } : item)));
         saveLater(id, patch);

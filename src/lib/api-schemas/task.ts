@@ -7,6 +7,9 @@ export const Recurrence = z.enum(RECURRENCES);
 /** A local day as yyyy-MM-dd, the form the web app stores. */
 export const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
+/** The moment a task's reminder is due: its day and time of day on the phone that set it. */
+export const RemindAt = z.iso.datetime({ offset: true });
+
 export const TITLE_MAX = 500;
 export const NOTES_MAX = 200;
 
@@ -15,6 +18,7 @@ export const Task = z.object({
   title: z.string(),
   notes: z.string().nullable(),
   due: Day.nullable(),
+  remindAt: RemindAt.nullable(),
   recurrence: Recurrence.nullable(),
   order: z.number(),
   completed: z.boolean(),
@@ -23,13 +27,14 @@ export const Task = z.object({
 });
 
 export const TASK_COLUMNS =
-  "id, title, notes, due_date, recurrence_type, order_index, completed, archived, created_at, updated_at" as const;
+  "id, title, notes, due_date, reminder_time, recurrence_type, order_index, completed, archived, created_at, updated_at" as const;
 
 export type TaskRow = {
   id: string;
   title: string;
   notes: string | null;
   due_date: string | null;
+  reminder_time: string | null;
   recurrence_type: string | null;
   order_index: number | null;
   completed: boolean;
@@ -48,6 +53,7 @@ export function toTask(row: TaskRow): z.input<typeof Task> {
     title: row.title,
     notes: row.notes,
     due: due && Day.safeParse(due).success ? due : null,
+    remindAt: row.reminder_time ? iso(row.reminder_time) : null,
     recurrence: recurrence.success ? recurrence.data : null,
     order: row.order_index ?? 0,
     completed: row.completed,

@@ -1,12 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { cleanNotes, completeTask, groupTasks, leftOnPhone, moveItem, nextRecurrenceDate, nextWeekStart, reopenTask, reorderTasks, tasksToUpload, topOrder, type Task } from "./tasks";
+import { cleanNotes, completeTask, defaultTime, momentOf, plannedReminders, remindAt, timeFromMoment, timeKey, groupTasks, leftOnPhone, moveItem, nextRecurrenceDate, nextWeekStart, reopenTask, reorderTasks, tasksToUpload, topOrder, type Task } from "./tasks";
 
 const task = (over: Partial<Task>): Task => ({
   id: "a",
   title: "Laundry",
   notes: null,
   due: "2026-12-19",
+  time: null,
   recurrence: null,
   order: 0,
   completed: false,
@@ -71,6 +72,7 @@ const phoneTask = (over: Partial<Task>): Task => ({
   title: "Buy bread",
   notes: null,
   due: "2026-12-22",
+  time: null,
   recurrence: null,
   order: 0,
   completed: false,
@@ -137,4 +139,53 @@ test("next week starts on the Monday after today", () => {
   expect(nextWeekStart("2026-12-28")).toBe("2027-01-04");
   expect(nextWeekStart("2026-12-31")).toBe("2027-01-04");
   expect(nextWeekStart("2027-01-03")).toBe("2027-01-04");
+});
+
+describe("a task's time and its reminder", () => {
+  test("the reminder is due on the task's day at its time", () => {
+    const moment = momentOf("2026-12-29", "14:30");
+    expect([moment.getFullYear(), moment.getMonth(), moment.getDate(), moment.getHours(), moment.getMinutes()]).toEqual([2026, 11, 29, 14, 30]);
+    expect(timeKey(moment)).toBe("14:30");
+  });
+
+  test("the account's moment reads back as the same time of day, and needs both a date and a time", () => {
+    const stored = remindAt({ due: "2026-12-29", time: "08:05" });
+    expect(timeFromMoment(stored, "2026-12-29")).toBe("08:05");
+    expect(remindAt({ due: "2026-12-29", time: null })).toBeNull();
+    expect(remindAt({ due: null, time: "08:05" })).toBeNull();
+    expect(timeFromMoment(stored, null)).toBeNull();
+    expect(timeFromMoment(null, "2026-12-29")).toBeNull();
+  });
+
+  test("switching the reminder on proposes the next full hour today and 9:00 on another day", () => {
+    expect(defaultTime(new Date(2026, 11, 29, 12, 19), "2026-12-29")).toBe("13:00");
+    expect(defaultTime(new Date(2026, 11, 29, 23, 40), "2026-12-29")).toBe("23:59");
+    expect(defaultTime(new Date(2026, 11, 29, 12, 19), "2026-12-30")).toBe("09:00");
+  });
+
+  test("reminders come only for open tasks with a time still ahead, soonest first", () => {
+    const now = new Date(2026, 11, 29, 12, 0);
+    const list = plannedReminders(
+      [
+        task({ id: "later", due: "2026-12-30", time: "09:00" }),
+        task({ id: "soon", due: "2026-12-29", time: "12:30" }),
+        task({ id: "past", due: "2026-12-29", time: "11:00" }),
+        task({ id: "no-time", due: "2026-12-29" }),
+        task({ id: "done", due: "2026-12-29", time: "18:00", completed: true, completedAt: "2026-12-29T09:00:00.000Z" }),
+      ],
+      now,
+    );
+    expect(list.map((reminder) => reminder.id)).toEqual(["soon", "later"]);
+  });
+
+  test("a repeating task keeps its time on its next date", () => {
+    const list = completeTask([task({ due: "2026-12-29", time: "07:15", recurrence: "daily" })], "a", new Date(2026, 11, 29, 8), "b");
+    const next = list.find((item) => item.id === "b");
+    expect([next?.due, next?.time]).toEqual(["2026-12-30", "07:15"]);
+  });
+
+  test("only the soonest reminders are planned when there are more than the phone keeps", () => {
+    const many = Array.from({ length: 5 }, (_, index) => task({ id: `t${index}`, due: "2026-12-30", time: `1${index}:00` }));
+    expect(plannedReminders(many, new Date(2026, 11, 29, 12), 3).map((reminder) => reminder.id)).toEqual(["t0", "t1", "t2"]);
+  });
 });

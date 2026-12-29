@@ -46,6 +46,7 @@ export interface AddFavoriteToTasksOutput {
     title: string;
     notes: string | null;
     due: string | null;
+    remindAt: string | null;
     recurrence: ("daily" | "weekdays" | "weekends" | "weekly" | "monthly" | "yearly" | "__unknown__") | null;
     order: number;
     completed: boolean;
@@ -72,6 +73,7 @@ export interface CompleteTaskInput {
   next?: {
     id: string;
     due: string;
+    remindAt?: string | null;
   };
 }
 export interface CompleteTaskOutput {
@@ -80,6 +82,7 @@ export interface CompleteTaskOutput {
     title: string;
     notes: string | null;
     due: string | null;
+    remindAt: string | null;
     recurrence: ("daily" | "weekdays" | "weekends" | "weekly" | "monthly" | "yearly" | "__unknown__") | null;
     order: number;
     completed: boolean;
@@ -91,6 +94,7 @@ export interface CompleteTaskOutput {
     title: string;
     notes: string | null;
     due: string | null;
+    remindAt: string | null;
     recurrence: ("daily" | "weekdays" | "weekends" | "weekly" | "monthly" | "yearly" | "__unknown__") | null;
     order: number;
     completed: boolean;
@@ -129,6 +133,7 @@ export interface CreateTaskInput {
   title: string;
   notes?: string | null;
   due: string | null;
+  remindAt?: string | null;
   recurrence?: ("daily" | "weekdays" | "weekends" | "weekly" | "monthly" | "yearly") | null;
   order?: number;
 }
@@ -137,6 +142,7 @@ export interface CreateTaskOutput {
   title: string;
   notes: string | null;
   due: string | null;
+  remindAt: string | null;
   recurrence: ("daily" | "weekdays" | "weekends" | "weekly" | "monthly" | "yearly" | "__unknown__") | null;
   order: number;
   completed: boolean;
@@ -204,6 +210,7 @@ export interface ListTasksOutput {
     title: string;
     notes: string | null;
     due: string | null;
+    remindAt: string | null;
     recurrence: ("daily" | "weekdays" | "weekends" | "weekly" | "monthly" | "yearly" | "__unknown__") | null;
     order: number;
     completed: boolean;
@@ -224,6 +231,7 @@ export interface ReopenTaskOutput {
   title: string;
   notes: string | null;
   due: string | null;
+  remindAt: string | null;
   recurrence: ("daily" | "weekdays" | "weekends" | "weekly" | "monthly" | "yearly" | "__unknown__") | null;
   order: number;
   completed: boolean;
@@ -273,6 +281,7 @@ export interface UpdateTaskInput {
   title?: string;
   notes?: string | null;
   due?: string | null;
+  remindAt?: string | null;
   recurrence?: ("daily" | "weekdays" | "weekends" | "weekly" | "monthly" | "yearly") | null;
 }
 export interface UpdateTaskOutput {
@@ -280,6 +289,7 @@ export interface UpdateTaskOutput {
   title: string;
   notes: string | null;
   due: string | null;
+  remindAt: string | null;
   recurrence: ("daily" | "weekdays" | "weekends" | "weekly" | "monthly" | "yearly" | "__unknown__") | null;
   order: number;
   completed: boolean;

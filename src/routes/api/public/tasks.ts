@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
 import { apiGet, apiHandlers, apiPost } from "@/lib/api-route";
-import { Day, NOTES_MAX, phoneTasks, Recurrence, Task, TASK_COLUMNS, TITLE_MAX, toTask } from "@/lib/api-schemas/task";
+import { Day, NOTES_MAX, phoneTasks, Recurrence, RemindAt, Task, TASK_COLUMNS, TITLE_MAX, toTask } from "@/lib/api-schemas/task";
 
 // Completed tasks older than this never reach the phone; newer ones feed its "done today" count.
 const DONE_WINDOW_MS = 48 * 60 * 60 * 1000;
@@ -32,6 +32,7 @@ export const Route = createFileRoute("/api/public/tasks")({
           title: z.string().trim().min(1).max(TITLE_MAX),
           notes: z.string().trim().max(NOTES_MAX).nullable().optional(),
           due: Day.nullable(),
+          remindAt: RemindAt.nullable().optional(),
           recurrence: Recurrence.nullable().optional(),
           order: z.number().int().optional(),
         }),
@@ -57,6 +58,7 @@ export const Route = createFileRoute("/api/public/tasks")({
               title: input.title,
               notes: input.notes || null,
               due_date: input.due,
+              reminder_time: input.remindAt ?? null,
               recurrence_type: input.recurrence ?? null,
               order_index: order,
             })

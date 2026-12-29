@@ -8,3 +8,4 @@
 - Phone tasks go through the store in expo/lib/task-store.tsx: on-phone storage for a guest, the account for a signed-in person, with the same interface for both so screens do not branch on it.
 - A signed-in phone reads and writes only through operations declared under src/routes/api/public/ and called via the generated expo/lib/api.gen.ts, because installed app builds depend on that contract; change it additively.
 - Never hand-write a Supabase client under expo/ (Lovable generates expo/integrations/supabase/client.ts); the one exception is the session-less Google sign-in exchange client in expo/lib/google-sign-in.ts, which the external-Supabase Google flow requires.
+- A task's time lives in `todos.reminder_time` as one moment (`remindAt` in the phone API); the phone keeps only the HH:mm it reads as and always takes the day from the task's date, so a date changed elsewhere never leaves the time on a stale day.

@@ -34,6 +34,13 @@ const en = {
   date: "Date",
   noDate: "No date",
   repeat: "Repeat",
+  remind: "Remind me",
+  time: "Time",
+  remindersOff: "Notifications are off for this app, so the reminder will not arrive.",
+  openSettings: "Open settings",
+  remindersPhoneOnly: "Reminders arrive in the app installed on a phone.",
+  reminderPast: "This time has already passed, so no reminder will come.",
+  taskReminders: "Task reminders",
   delete: "Delete task",
   openLink: "Open link",
   signIn: "Sign in",
@@ -149,6 +156,13 @@ const ru: typeof en = {
   date: "Дата",
   noDate: "Без даты",
   repeat: "Повтор",
+  remind: "Напомнить",
+  time: "Время",
+  remindersOff: "Уведомления для приложения выключены, поэтому напоминание не придёт.",
+  openSettings: "Открыть настройки",
+  remindersPhoneOnly: "Напоминания приходят в приложении, установленном на телефон.",
+  reminderPast: "Это время уже прошло, напоминание не придёт.",
+  taskReminders: "Напоминания о задачах",
   delete: "Удалить задачу",
   openLink: "Открыть ссылку",
   signIn: "Войти",
@@ -303,4 +317,10 @@ export function longDay(date: Date): string {
 /** "Sat, 19 Dec": a task's date beside its title. */
 export function shortDay(date: Date): string {
   return capital(date.toLocaleDateString(language, { weekday: "short", day: "numeric", month: "short" }));
+}
+
+/** "14:30" or "2:30 PM": a task's time of day (HH:mm) in the app's language. */
+export function clock(time: string): string {
+  const [hours = 0, minutes = 0] = time.split(":").map(Number);
+  return new Date(2000, 0, 1, hours, minutes).toLocaleTimeString(language, { hour: "numeric", minute: "2-digit" });
 }

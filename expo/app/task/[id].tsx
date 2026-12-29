@@ -1,15 +1,16 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { Platform, ScrollView, View } from "react-native";
 
-import { DateField, MenuButton } from "@/components/native";
+import { DateField, MenuButton, Toggle } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { useLanguage, useT } from "@/lib/i18n";
+import { useNotificationPermission } from "@/lib/os/notifications";
 import { useTasks } from "@/lib/task-store";
-import { addDays, cleanNotes, cleanTitle, dayKey, nextWeekStart, NOTES_MAX, parseDay, RECURRENCES, TITLE_MAX } from "@/lib/tasks";
+import { addDays, cleanNotes, cleanTitle, dayKey, defaultTime, momentOf, nextWeekStart, timeKey, NOTES_MAX, parseDay, RECURRENCES, TITLE_MAX } from "@/lib/tasks";
 import { space } from "@/lib/theme";
 
 export default function TaskScreen() {
@@ -19,6 +20,7 @@ export default function TaskScreen() {
   const router = useRouter();
   const toast = useToast();
   const { tasks, update, remove } = useTasks();
+  const notifications = useNotificationPermission();
   const task = tasks.find((item) => item.id === id);
   const [title, setTitle] = useState(task?.title ?? "");
   const [notes, setNotes] = useState(task?.notes ?? "");
@@ -29,6 +31,24 @@ export default function TaskScreen() {
   if (!task) return null;
 
   const today = dayKey(new Date());
+  const due = task.due ?? today;
+  const moment = task.time ? momentOf(due, task.time) : null;
+
+  // The time is also the reminder. The phone asks for notifications here, where the reason is on the screen.
+  const setReminder = (on: boolean) => {
+    if (!on) return void update(task.id, { time: null });
+    update(task.id, { due, time: defaultTime(new Date(), due) });
+    if (!notifications.allowed && notifications.state !== "denied") void notifications.ask();
+  };
+  const reminderNote = !moment
+    ? null
+    : Platform.OS === "web"
+      ? t.remindersPhoneOnly
+      : notifications.state === "denied"
+        ? t.remindersOff
+        : moment.getTime() <= Date.now()
+          ? t.reminderPast
+          : null;
 
   // Every field saves as it changes; an emptied title keeps the last one.
   const saveTitle = (text: string) => {
@@ -68,6 +88,17 @@ export default function TaskScreen() {
 
       <View className="rounded-card bg-card px-inset py-stack">
         <DateField label={t.date} locale={language} value={parseDay(task.due ?? today)} onChange={(date) => update(task.id, { due: dayKey(date) })} />
+        <View className="my-stack h-hairline bg-border" />
+        <Toggle label={t.remind} value={task.time !== null} onChange={setReminder} />
+        {moment ? (
+          <DateField label={t.time} mode="time" locale={language} value={moment} onChange={(date) => update(task.id, { due, time: timeKey(date) })} />
+        ) : null}
+        {reminderNote ? <Text className="pt-inline text-[13px] leading-[18px] text-muted-foreground">{reminderNote}</Text> : null}
+        {moment && Platform.OS !== "web" && notifications.state === "denied" ? (
+          <Button variant="ghost" onPress={notifications.openSettings}>
+            {t.openSettings}
+          </Button>
+        ) : null}
         <View className="my-stack h-hairline bg-border" />
         <View className="min-h-[44px] flex-row items-center justify-between">
           <Text>{t.repeat}</Text>

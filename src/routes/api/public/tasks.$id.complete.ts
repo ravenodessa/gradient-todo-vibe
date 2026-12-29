@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
 import { apiHandlers, apiPost } from "@/lib/api-route";
-import { Day, Task, TASK_COLUMNS, toTask } from "@/lib/api-schemas/task";
+import { Day, RemindAt, Task, TASK_COLUMNS, toTask } from "@/lib/api-schemas/task";
 
 export const Route = createFileRoute("/api/public/tasks/$id/complete")({
   server: {
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/api/public/tasks/$id/complete")({
         input: z.object({
           id: z.uuid(),
           // For a repeating task: the task that takes its place, on the next date in the phone's own calendar.
-          next: z.object({ id: z.uuid(), due: Day }).optional(),
+          next: z.object({ id: z.uuid(), due: Day, remindAt: RemindAt.nullable().optional() }).optional(),
         }),
         output: z.object({ done: Task, next: Task.nullable() }),
         handler: async ({ input, supabase, userId }) => {
@@ -30,6 +30,7 @@ export const Route = createFileRoute("/api/public/tasks/$id/complete")({
                 title: row.title,
                 notes: row.notes,
                 due_date: input.next.due,
+                reminder_time: input.next.remindAt ?? null,
                 recurrence_type: row.recurrence_type,
                 order_index: row.order_index,
               })

@@ -13,6 +13,8 @@ export type Task = {
   notes: string | null;
   /** Local day as yyyy-MM-dd, the same form the web app stores. */
   due: string | null;
+  /** Local time of day as HH:mm, only with a date: the task is due then, and that is when its reminder comes. */
+  time: string | null;
   recurrence: Recurrence | null;
   order: number;
   completed: boolean;
@@ -39,6 +41,50 @@ export function addDays(key: string, days: number): string {
   const date = parseDay(key);
   date.setDate(date.getDate() + days);
   return dayKey(date);
+}
+
+/** A time of day as HH:mm. */
+export function timeKey(date: Date): string {
+  return `${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
+/** The moment a day and a time of day name on this phone. */
+export function momentOf(due: string, time: string): Date {
+  const [y = 1970, m = 1, d = 1] = due.split("-").map(Number);
+  const [hours = 0, minutes = 0] = time.split(":").map(Number);
+  return new Date(y, m - 1, d, hours, minutes);
+}
+
+/** What the account stores for a task's time: the moment its reminder is due, or null without a date or a time. */
+export function remindAt(task: Pick<Task, "due" | "time">): string | null {
+  return task.due && task.time ? momentOf(task.due, task.time).toISOString() : null;
+}
+
+/** The time of day the account's stored moment reads as on this phone. The day itself is always the task's date. */
+export function timeFromMoment(moment: string | null, due: string | null): string | null {
+  if (!moment || !due) return null;
+  const date = new Date(moment);
+  return Number.isNaN(date.getTime()) ? null : timeKey(date);
+}
+
+/** The time a task gets when its reminder is switched on: the next full hour today, 9:00 on any other day. */
+export function defaultTime(now: Date, due: string): string {
+  if (due !== dayKey(now)) return "09:00";
+  return now.getHours() < 23 ? `${two(now.getHours() + 1)}:00` : "23:59";
+}
+
+export type Reminder = { id: string; title: string; notes: string | null; at: Date };
+
+// A phone keeps a limited number of pending notifications (64 on iPhone); the soonest ones matter.
+export const REMINDER_LIMIT = 60;
+
+/** The reminders still to come: open tasks with a date and a time after `now`, soonest first. */
+export function plannedReminders(tasks: readonly Task[], now: Date, limit = REMINDER_LIMIT): Reminder[] {
+  return tasks
+    .flatMap((task) => (!task.completed && task.due && task.time ? [{ id: task.id, title: task.title, notes: task.notes, at: momentOf(task.due, task.time) }] : []))
+    .filter((reminder) => reminder.at.getTime() > now.getTime())
+    .sort((a, b) => a.at.getTime() - b.at.getTime())
+    .slice(0, limit);
 }
 
 /** Monday of the week after the one `today` is in (weeks start on Monday). */

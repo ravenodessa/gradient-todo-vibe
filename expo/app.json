@@ -45,7 +45,8 @@
           ],
           "enableRemoteNotifications": false
         }
-      ]
+      ],
+      "./plugins/keep-notification-sounds"
     ],
     "android": {
       "package": "app.p60c7fd6105634c988563f2afa368c73a"

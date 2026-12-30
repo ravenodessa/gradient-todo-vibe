@@ -15,6 +15,7 @@
  * The schedule is the whole truth: an id that leaves the list is cancelled, a changed entry is replaced.
  * Wraps expo-notifications; does nothing on web.
  */
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AppState, Linking, Platform } from "react-native";
@@ -147,9 +148,51 @@ function identifier(scope: string, id: string) {
 
 const soundOf = (k: NotificationKind | undefined) => (k?.sound === false ? false : typeof k?.sound === "string" ? k.sound : "default");
 
-// Android fixes a channel's sound when the channel is created, so a kind with its own sound gets a channel of its own.
-const channelOf = (kind: string, k: NotificationKind | undefined) =>
-  typeof k?.sound === "string" ? `${kind}.${k.sound.replace(/\.[^.]+$/, "")}` : kind;
+const importanceOf = (k: NotificationKind) =>
+  k.interruption === "timeSensitive"
+    ? Notifications.AndroidImportance.MAX
+    : k.interruption === "passive"
+      ? Notifications.AndroidImportance.LOW
+      : Notifications.AndroidImportance.HIGH;
+
+/**
+ * Creates the Android channel of a kind and returns its id.
+ *
+ * Android fixes a channel's sound when the channel is first created, and keeps it even when the channel is deleted
+ * and created again. So a kind with its own sound gets a channel of its own, and a channel that was created by a
+ * build without the sound file, which got the phone's default sound for good, is replaced by a new one under the
+ * next number. Once a channel has had the kind's sound, it is kept: the sound the person picks for it later is theirs.
+ */
+async function openChannel(kind: string, k: NotificationKind): Promise<string> {
+  const options = { name: k.label, importance: importanceOf(k) };
+  if (typeof k.sound !== "string") {
+    await Notifications.setNotificationChannelAsync(kind, options);
+    return kind;
+  }
+  const base = `${kind}.${k.sound.replace(/\.[^.]+$/, "")}`;
+  const idOf = (n: number) => (n ? `${base}.${n}` : base);
+  try {
+    // The channel this kind had before it got a sound of its own would stay in the phone's settings.
+    Notifications.deleteNotificationChannelAsync(kind).catch(() => {});
+    const key = `lov.notifications.channel:${base}`;
+    const saved = (await AsyncStorage.getItem(key)) ?? "";
+    const confirmed = saved.endsWith(":ok");
+    let n = parseInt(saved, 10) || 0;
+    if (!confirmed) {
+      const existing = await Notifications.getNotificationChannelAsync(idOf(n));
+      if (existing && existing.sound === "default") {
+        await Notifications.deleteNotificationChannelAsync(idOf(n));
+        n += 1;
+      }
+    }
+    const created = await Notifications.setNotificationChannelAsync(idOf(n), { ...options, sound: k.sound });
+    if (!confirmed) await AsyncStorage.setItem(key, created?.sound === "custom" ? `${n}:ok` : String(n));
+    return idOf(n);
+  } catch (e) {
+    console.warn("notifications:", e);
+    return base;
+  }
+}
 
 function nextOccurrence(hour: number, minute: number, after: Date): Date {
   const d = new Date(after);
@@ -173,6 +216,8 @@ export function defineNotifications<K extends string>(kinds: Record<K, Notificat
   const handled = new Set<string>();
   const queues = new Map<string, Promise<void>>();
   const changed = new Set<() => void>();
+  // Android only: the channel of each kind, known once the channel exists.
+  const channels = new Map<string, Promise<string>>();
 
   const kindOf = (content: { categoryIdentifier?: string | null; data?: Record<string, unknown> | null }) => {
     const lov = content.data?.lov as { kind?: string } | undefined;
@@ -193,12 +238,11 @@ export function defineNotifications<K extends string>(kinds: Record<K, Notificat
     };
   }
 
-  function requestsFor(scope: string, p: Planned<K>, now: Date): Request[] {
+  function requestsFor(scope: string, p: Planned<K>, now: Date, channelId: string | undefined): Request[] {
     const base = identifier(scope, p.id);
-    const channelId = Platform.OS === "android" ? channelOf(p.kind, kinds[p.kind]) : undefined;
     const at = p.at;
-    // The sound is part of it, so reminders planned before a kind changed its sound are planned again on the new channel.
-    const hash = JSON.stringify([p.kind, p.title, p.subtitle, p.body, p.data, at instanceof Date ? at.getTime() : at, soundOf(kinds[p.kind])]);
+    // The sound and the channel are part of it, so reminders planned before either changed are planned again.
+    const hash = JSON.stringify([p.kind, p.title, p.subtitle, p.body, p.data, at instanceof Date ? at.getTime() : at, soundOf(kinds[p.kind]), channelId ?? ""]);
     if (at instanceof Date) {
       // A moment already past is not delivered late.
       if (at.getTime() <= now.getTime() + 1000) return [];
@@ -220,7 +264,10 @@ export function defineNotifications<K extends string>(kinds: Record<K, Notificat
   async function sync(scope: string, list: Planned<K>[]) {
     const now = new Date();
     const wanted = new Map<string, { p: Planned<K>; r: Request }>();
-    for (const p of list) for (const r of requestsFor(scope, p, now)) wanted.set(r.identifier, { p, r });
+    for (const p of list) {
+      const channelId = await channels.get(p.kind);
+      for (const r of requestsFor(scope, p, now, channelId)) wanted.set(r.identifier, { p, r });
+    }
     const planned = new Set(list.map((p) => identifier(scope, p.id)));
     const pending = await Notifications.getAllScheduledNotificationsAsync();
     const kept = new Set<string>();
@@ -304,7 +351,7 @@ export function defineNotifications<K extends string>(kinds: Record<K, Notificat
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
           seconds: action.snoozeMinutes * 60,
-          channelId: Platform.OS === "android" ? channelOf(kind, k) : undefined,
+          channelId: await channels.get(kind),
         },
       });
     } else if (!open) {
@@ -340,21 +387,7 @@ export function defineNotifications<K extends string>(kinds: Record<K, Notificat
           { previewPlaceholder: k.hiddenPreview },
         );
       }
-      if (Platform.OS === "android") {
-        const channel = channelOf(kind, k);
-        // The channel this kind had before it got a sound of its own would stay in the phone's settings.
-        if (channel !== kind) Notifications.deleteNotificationChannelAsync(kind).catch(() => {});
-        Notifications.setNotificationChannelAsync(channel, {
-          name: k.label,
-          sound: typeof k.sound === "string" ? k.sound : undefined,
-          importance:
-            k.interruption === "timeSensitive"
-              ? Notifications.AndroidImportance.MAX
-              : k.interruption === "passive"
-                ? Notifications.AndroidImportance.LOW
-                : Notifications.AndroidImportance.HIGH,
-        });
-      }
+      if (Platform.OS === "android") channels.set(kind, openChannel(kind, k));
     }
     Notifications.addNotificationResponseReceivedListener(onResponse);
     // A response that arrived before this module loaded (a cold start from a notification) is only kept here.

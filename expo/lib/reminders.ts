@@ -9,8 +9,9 @@ export const DONE = "done";
 export const SNOOZE = "snooze";
 
 const actions = () => [
-  // Completing needs no screen: the task is ticked off while the app stays where it was.
-  { id: DONE, title: getT().reminderDone, opensApp: false },
+  // Android runs none of the app's code for a button while the app is closed, so there the button opens the app,
+  // which ticks the task off. An iPhone wakes the app unseen, so it stays where it was.
+  { id: DONE, title: getT().reminderDone, opensApp: Platform.OS === "android" },
   // A phone shows at most three buttons under a notification, so the choice of how long opens in the app.
   { id: SNOOZE, title: getT().snooze, opensApp: true },
 ];

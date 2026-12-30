@@ -1,7 +1,8 @@
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 
-import { useLanguage } from "@/lib/i18n";
+import { useToast } from "@/components/ui/Toast";
+import { useLanguage, useT } from "@/lib/i18n";
 import { DONE, SNOOZE, labelReminderActions, taskReminders } from "@/lib/reminders";
 import { useTasks } from "@/lib/task-store";
 import { plannedReminders, type Reminder, type Task } from "@/lib/tasks";
@@ -30,6 +31,8 @@ export function TaskReminders() {
   const { tasks, ready, complete } = useTasks();
   const router = useRouter();
   const language = useLanguage();
+  const t = useT();
+  const toast = useToast();
   const [tapped, setTapped] = useState<{ id: string; snooze: boolean } | null>(null);
   const [finished, setFinished] = useState<string[]>([]);
 
@@ -45,8 +48,13 @@ export function TaskReminders() {
   useEffect(() => {
     if (!finished.length || !ready) return;
     setFinished([]);
-    finished.forEach((id) => complete(id));
-  }, [finished, ready, complete]);
+    for (const id of finished) {
+      if (!tasks.some((task) => task.id === id && !task.completed)) continue;
+      const undo = complete(id);
+      // On Android the button brings the app forward: say what it did, with a way back.
+      toast.show({ message: t.completed, action: { label: t.undo, onPress: undo } });
+    }
+  }, [finished, ready, tasks, complete, toast, t]);
 
   // A tap can start the app; the task opens once the list is there.
   useEffect(() => {

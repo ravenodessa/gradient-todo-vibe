@@ -18,7 +18,8 @@ const actions = () => [
 
 export const taskReminders = defineNotifications({
   // Android lists this name in the phone's notification settings.
-  task: { label: getT().taskReminders, interruption: "active", actions: actions() },
+  // The bell is assets/sounds/reminder_bell.wav, built into the app through the expo-notifications plugin in app.json.
+  task: { label: getT().taskReminders, interruption: "active", actions: actions(), sound: "reminder_bell.wav" },
 });
 
 /** The saved language loads after launch and can change later: the buttons under a reminder follow it. */

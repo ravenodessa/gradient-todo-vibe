@@ -49,7 +49,8 @@ export interface NotificationKind {
   hiddenPreview?: string;
   /** While the app is open: "banner" as usual, "silent" when the screen already shows the same thing. */
   whileOpen?: "banner" | "silent";
-  sound?: boolean;
+  /** `false` for silent, or the file name of a sound listed under the expo-notifications plugin's `sounds`. */
+  sound?: boolean | string;
 }
 
 /** An exact moment, or a time of day every day (skipping days before `from`, such as today once it is done). */
@@ -144,6 +145,12 @@ function identifier(scope: string, id: string) {
   return `${MANAGED}${scope}:${id}`;
 }
 
+const soundOf = (k: NotificationKind | undefined) => (k?.sound === false ? false : typeof k?.sound === "string" ? k.sound : "default");
+
+// Android fixes a channel's sound when the channel is created, so a kind with its own sound gets a channel of its own.
+const channelOf = (kind: string, k: NotificationKind | undefined) =>
+  typeof k?.sound === "string" ? `${kind}.${k.sound.replace(/\.[^.]+$/, "")}` : kind;
+
 function nextOccurrence(hour: number, minute: number, after: Date): Date {
   const d = new Date(after);
   d.setHours(hour, minute, 0, 0);
@@ -182,15 +189,16 @@ export function defineNotifications<K extends string>(kinds: Record<K, Notificat
       categoryIdentifier: k.actions?.length || k.hiddenPreview ? p.kind : undefined,
       threadIdentifier: k.thread ?? p.kind,
       interruptionLevel: k.interruption ?? "active",
-      sound: k.sound === false ? false : "default",
+      sound: soundOf(k),
     };
   }
 
   function requestsFor(scope: string, p: Planned<K>, now: Date): Request[] {
     const base = identifier(scope, p.id);
-    const channelId = Platform.OS === "android" ? p.kind : undefined;
+    const channelId = Platform.OS === "android" ? channelOf(p.kind, kinds[p.kind]) : undefined;
     const at = p.at;
-    const hash = JSON.stringify([p.kind, p.title, p.subtitle, p.body, p.data, at instanceof Date ? at.getTime() : at]);
+    // The sound is part of it, so reminders planned before a kind changed its sound are planned again on the new channel.
+    const hash = JSON.stringify([p.kind, p.title, p.subtitle, p.body, p.data, at instanceof Date ? at.getTime() : at, soundOf(kinds[p.kind])]);
     if (at instanceof Date) {
       // A moment already past is not delivered late.
       if (at.getTime() <= now.getTime() + 1000) return [];
@@ -290,13 +298,13 @@ export function defineNotifications<K extends string>(kinds: Record<K, Notificat
           categoryIdentifier: c.categoryIdentifier ?? undefined,
           threadIdentifier: c.threadIdentifier ?? undefined,
           interruptionLevel: "interruptionLevel" in c ? c.interruptionLevel : undefined,
-          sound: k?.sound === false ? false : "default",
+          sound: soundOf(k),
         },
         // The kind's own channel, so a snooze keeps the importance and the mute the person set for it.
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
           seconds: action.snoozeMinutes * 60,
-          channelId: Platform.OS === "android" ? kind : undefined,
+          channelId: Platform.OS === "android" ? channelOf(kind, k) : undefined,
         },
       });
     } else if (!open) {
@@ -333,8 +341,12 @@ export function defineNotifications<K extends string>(kinds: Record<K, Notificat
         );
       }
       if (Platform.OS === "android") {
-        Notifications.setNotificationChannelAsync(kind, {
+        const channel = channelOf(kind, k);
+        // The channel this kind had before it got a sound of its own would stay in the phone's settings.
+        if (channel !== kind) Notifications.deleteNotificationChannelAsync(kind).catch(() => {});
+        Notifications.setNotificationChannelAsync(channel, {
           name: k.label,
+          sound: typeof k.sound === "string" ? k.sound : undefined,
           importance:
             k.interruption === "timeSensitive"
               ? Notifications.AndroidImportance.MAX

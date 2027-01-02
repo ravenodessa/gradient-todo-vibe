@@ -73,3 +73,11 @@ export function phoneTasks(rows: readonly TaskRow[], since: string): z.input<typ
     .filter((row) => !row.archived || (row.completed && new Date(row.updated_at).getTime() >= from))
     .map(toTask);
 }
+
+// The phone's archive screen and search read at most this many archived tasks, newest first.
+export const ARCHIVE_LIMIT = 500;
+
+/** A row of the archive as the phone shows it: done, on the day it was archived, as the web archive dates it. */
+export function toArchived(row: TaskRow): z.input<typeof Task> {
+  return { ...toTask(row), completed: true, completedAt: iso(row.updated_at) };
+}

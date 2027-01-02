@@ -6,9 +6,11 @@ import { useToast } from "@/components/ui/Toast";
 
 import {
   ApiError,
+  clearArchive as clearArchiveRemote,
   completeTask as completeRemote,
   createTask,
   deleteTask,
+  listArchive,
   listTasks,
   type ListTasksOutput,
   reopenTask as reopenRemote,
@@ -20,6 +22,7 @@ import { getLanguage, getT } from "./i18n";
 import { useSession } from "./supabase-auth";
 import {
   addDays,
+  archiveOf,
   cleanTitle,
   completeTask,
   dayKey,
@@ -31,6 +34,7 @@ import {
   nextRecurrenceDate,
   reopenTask,
   reorderTasks,
+  restoreTask,
   tasksToUpload,
   topOrder,
   type Task,
@@ -63,6 +67,19 @@ type TaskStore = {
   /** The tasks of one section in their new order, top to bottom. */
   reorder: (ids: readonly string[]) => void;
   clearExamples: () => void;
+  /** Every completed task, newest first: the archive. In an account it is read when `loadArchive` is called. */
+  archive: readonly Task[];
+  archiveReady: boolean;
+  archiveFailed: boolean;
+  /** How many tasks the account's archive holds beyond the ones loaded; 0 when all of it is here. */
+  archiveHidden: number;
+  loadArchive: () => void;
+  /** Makes an archived task open again. Returns a way back, for the Undo toast. */
+  restore: (id: string) => () => void;
+  /** Deletes an archived task for good. */
+  removeDone: (id: string) => void;
+  /** Deletes every archived task for good. */
+  clearArchive: () => void;
 };
 
 const Context = createContext<TaskStore | null>(null);
@@ -115,6 +132,10 @@ export function TaskProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<readonly Task[]>([]);
   const [accountReady, setAccountReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Completed tasks from the account's archive; the day list itself carries only the last two days of them.
+  const [older, setOlder] = useState<readonly Task[]>([]);
+  const [olderState, setOlderState] = useState<"idle" | "ready" | "failed">("idle");
+  const [archiveHidden, setArchiveHidden] = useState(0);
 
   // The newest lists and mode, for callbacks that outlive a render.
   const live = useRef({ mode, guest, account, accountReady });
@@ -182,6 +203,29 @@ export function TaskProvider({ children }: { children: ReactNode }) {
     return run;
   }, [showAccount]);
 
+  /** Reads the account's archive, after every save already on its way. */
+  const loadArchive = useCallback(() => {
+    if (live.current.mode !== "account") return;
+    setOlderState((state) => (state === "failed" ? "idle" : state));
+    queue.current = queue.current.then(async () => {
+      if (live.current.mode !== "account") return;
+      const seen = writes.current;
+      try {
+        const { tasks, total } = await listArchive();
+        if (live.current.mode !== "account") return;
+        // Something was restored or deleted meanwhile: read again, after that save.
+        if (seen !== writes.current) return loadArchive();
+        setOlder(tasks.map(fromRemote));
+        setArchiveHidden(Math.max(0, total - tasks.length));
+        setOlderState("ready");
+      } catch {
+        if (live.current.mode === "account") setOlderState((state) => (state === "ready" ? state : "failed"));
+      }
+    });
+  }, []);
+  const archiveLoaded = useRef(false);
+  archiveLoaded.current = olderState === "ready";
+
   const send = useCallback(
     (save: () => Promise<unknown>) => {
       if (live.current.mode !== "account") return;
@@ -207,10 +251,11 @@ export function TaskProvider({ children }: { children: ReactNode }) {
           if (truth && live.current.mode === "account" && mine === writes.current && !unsaved.current.size) {
             showAccount(truth.tasks.map(fromRemote));
           }
+          if (archiveLoaded.current) loadArchive();
         }
       });
     },
-    [reload, showAccount, toast],
+    [loadArchive, reload, showAccount, toast],
   );
 
   const flush = useCallback(() => {
@@ -242,6 +287,9 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       showAccount([]);
       setAccountReady(false);
       setFailed(false);
+      setOlder([]);
+      setOlderState("idle");
+      setArchiveHidden(0);
       unsaved.current.clear();
       return;
     }
@@ -280,6 +328,9 @@ export function TaskProvider({ children }: { children: ReactNode }) {
 
   const tasks = mode === "account" ? account : guest;
   const ready = !loading && (mode === "account" ? accountReady : guestReady);
+  const archive = useMemo(() => archiveOf(tasks, mode === "account" ? older : []), [tasks, mode, older]);
+  const archiveNow = useRef(archive);
+  archiveNow.current = archive;
 
   const store = useMemo<TaskStore>(() => {
     const current = () => (live.current.mode === "account" ? live.current.account : live.current.guest);
@@ -385,8 +436,39 @@ export function TaskProvider({ children }: { children: ReactNode }) {
       clearExamples: () => {
         apply((list) => list.filter((task) => !task.example));
       },
+      archive,
+      archiveReady: ready && (mode === "guest" || olderState === "ready"),
+      archiveFailed: mode === "account" && olderState === "failed",
+      archiveHidden: mode === "account" ? archiveHidden : 0,
+      loadArchive,
+      restore: (id) => {
+        const task = archiveNow.current.find((item) => item.id === id);
+        if (!task || waiting()) return noop;
+        apply((list) => restoreTask(list, task));
+        flush();
+        send(() => reopenRemote({ id }));
+        return () => {
+          apply((list) => list.map((item) => (item.id === id ? task : item)));
+          send(() => completeRemote({ id }));
+        };
+      },
+      removeDone: (id) => {
+        if (waiting() || !archiveNow.current.some((item) => item.id === id)) return;
+        apply((list) => list.filter((item) => item.id !== id));
+        setOlder((list) => list.filter((item) => item.id !== id));
+        flush();
+        send(() => deleteTask({ id }));
+      },
+      clearArchive: () => {
+        if (waiting() || !archiveNow.current.length) return;
+        apply((list) => list.filter((task) => !task.completed));
+        setOlder([]);
+        setArchiveHidden(0);
+        flush();
+        send(() => clearArchiveRemote());
+      },
     };
-  }, [tasks, ready, mode, failed, apply, flush, reload, saveLater, send]);
+  }, [tasks, ready, mode, failed, archive, olderState, archiveHidden, apply, flush, loadArchive, reload, saveLater, send]);
 
   return <Context.Provider value={store}>{children}</Context.Provider>;
 }

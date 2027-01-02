@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { phoneTasks, type TaskRow } from "@/lib/api-schemas/task";
+import { phoneTasks, toArchived, type TaskRow } from "@/lib/api-schemas/task";
 
 const row = (over: Partial<TaskRow>): TaskRow => ({
   id: "6f1f2c1e-0d7b-4a53-9a43-2b3f6f1d2a10",
@@ -47,5 +47,11 @@ describe("tasks the phone app gets", () => {
   it("reads a repeat it does not know as no repeat", () => {
     const [task] = phoneTasks([row({ recurrence_type: "fortnightly" }), row({ recurrence_type: "weekly" })], since);
     expect(task?.recurrence).toBeNull();
+  });
+
+  it("dates an archived task by the day it went to the archive, as the web archive does", () => {
+    const task = toArchived(row({ archived: true, updated_at: "2026-12-21T10:00:00+00:00" }));
+    expect(task.completed).toBe(true);
+    expect(task.completedAt).toBe("2026-12-21T10:00:00.000Z");
   });
 });

@@ -30,6 +30,9 @@ export const palette = {
     input: "#ececf3",
     success: "#197a42",
     glow: "#e4dcff",
+    // The summary card is one picture in both appearances; only style props read these.
+    winFrom: "#7b5cf0",
+    winTo: "#3d2b96",
   },
   dark: {
     background: "#1a1f2c",
@@ -48,6 +51,9 @@ export const palette = {
     input: "#2c3447",
     success: "#5fd68a",
     glow: "#33296b",
+    // The summary card is one picture in both appearances; only style props read these.
+    winFrom: "#7b5cf0",
+    winTo: "#3d2b96",
   },
 } as const;
 

@@ -129,6 +129,9 @@ export default function RootLayout() {
                           }}
                         />
                         <Stack.Screen name="favorites" options={{ headerShown: true, title: t.favorites }} />
+                        <Stack.Screen name="search" options={{ headerShown: true, title: t.search }} />
+                        <Stack.Screen name="archive" options={{ headerShown: true, title: t.archive }} />
+                        <Stack.Screen name="summary" options={{ headerShown: true, title: t.summary }} />
                         <Stack.Screen
                           name="favorite/[id]"
                           options={{

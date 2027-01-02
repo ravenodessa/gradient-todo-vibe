@@ -68,6 +68,13 @@ export function addFavoriteToTasks(input: AddFavoriteToTasksInput): Promise<AddF
   return api.post<AddFavoriteToTasksOutput>(`/api/public/favorites/${encodeURIComponent(String(id))}/add`, rest).then((data) => _knownEnums(data, {"props":{"task":{"props":{"recurrence":{"anyOf":{"string":{"enum":["daily","weekdays","weekends","weekly","monthly","yearly"]}}}}},"favorite":{"props":{"recurrence":{"anyOf":{"string":{"enum":["daily","weekdays","weekends","weekly","monthly","yearly"]}}}}}}}) as AddFavoriteToTasksOutput);
 }
 
+export interface ClearArchiveOutput {
+  deleted: number;
+}
+export function clearArchive(): Promise<ClearArchiveOutput> {
+  return api.delete<ClearArchiveOutput>(`/api/public/archive`);
+}
+
 export interface CompleteTaskInput {
   id: string;
   next?: {
@@ -187,6 +194,25 @@ export interface GetLinksOutput {
 }
 export function getLinks(): Promise<GetLinksOutput> {
   return api.get<GetLinksOutput>(`/api/public/links`);
+}
+
+export interface ListArchiveOutput {
+  tasks: {
+    id: string;
+    title: string;
+    notes: string | null;
+    due: string | null;
+    remindAt: string | null;
+    recurrence: ("daily" | "weekdays" | "weekends" | "weekly" | "monthly" | "yearly" | "__unknown__") | null;
+    order: number;
+    completed: boolean;
+    completedAt: string | null;
+    createdAt: string;
+  }[];
+  total: number;
+}
+export function listArchive(): Promise<ListArchiveOutput> {
+  return api.get<ListArchiveOutput>(`/api/public/archive`).then((data) => _knownEnums(data, {"props":{"tasks":{"items":{"props":{"recurrence":{"anyOf":{"string":{"enum":["daily","weekdays","weekends","weekly","monthly","yearly"]}}}}}}}}) as ListArchiveOutput);
 }
 
 export interface ListFavoritesOutput {

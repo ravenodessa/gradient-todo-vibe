@@ -18,6 +18,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SyncHistoryRouteImport } from './routes/sync-history'
 import { Route as ApiPublicAccountRouteImport } from './routes/api/public/account'
+import { Route as ApiPublicArchiveRouteImport } from './routes/api/public/archive'
 import { Route as ApiPublicFavoritesRouteImport } from './routes/api/public/favorites'
 import { Route as ApiPublicLinksRouteImport } from './routes/api/public/links'
 import { Route as ApiPublicTasksRouteImport } from './routes/api/public/tasks'
@@ -72,6 +73,11 @@ const SyncHistoryRoute = SyncHistoryRouteImport.update({
 const ApiPublicAccountRoute = ApiPublicAccountRouteImport.update({
   id: '/api/public/account',
   path: '/api/public/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicArchiveRoute = ApiPublicArchiveRouteImport.update({
+  id: '/api/public/archive',
+  path: '/api/public/archive',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicFavoritesRoute = ApiPublicFavoritesRouteImport.update({
@@ -136,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/sync-history': typeof SyncHistoryRoute
   '/api/public/account': typeof ApiPublicAccountRoute
+  '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/favorites': typeof ApiPublicFavoritesRouteWithChildren
   '/api/public/links': typeof ApiPublicLinksRoute
   '/api/public/tasks': typeof ApiPublicTasksRouteWithChildren
@@ -157,6 +164,7 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/sync-history': typeof SyncHistoryRoute
   '/api/public/account': typeof ApiPublicAccountRoute
+  '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/favorites': typeof ApiPublicFavoritesRouteWithChildren
   '/api/public/links': typeof ApiPublicLinksRoute
   '/api/public/tasks': typeof ApiPublicTasksRouteWithChildren
@@ -179,6 +187,7 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/sync-history': typeof SyncHistoryRoute
   '/api/public/account': typeof ApiPublicAccountRoute
+  '/api/public/archive': typeof ApiPublicArchiveRoute
   '/api/public/favorites': typeof ApiPublicFavoritesRouteWithChildren
   '/api/public/links': typeof ApiPublicLinksRoute
   '/api/public/tasks': typeof ApiPublicTasksRouteWithChildren
@@ -202,6 +211,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sync-history'
     | '/api/public/account'
+    | '/api/public/archive'
     | '/api/public/favorites'
     | '/api/public/links'
     | '/api/public/tasks'
@@ -223,6 +233,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sync-history'
     | '/api/public/account'
+    | '/api/public/archive'
     | '/api/public/favorites'
     | '/api/public/links'
     | '/api/public/tasks'
@@ -244,6 +255,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/sync-history'
     | '/api/public/account'
+    | '/api/public/archive'
     | '/api/public/favorites'
     | '/api/public/links'
     | '/api/public/tasks'
@@ -266,6 +278,7 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   SyncHistoryRoute: typeof SyncHistoryRoute
   ApiPublicAccountRoute: typeof ApiPublicAccountRoute
+  ApiPublicArchiveRoute: typeof ApiPublicArchiveRoute
   ApiPublicFavoritesRoute: typeof ApiPublicFavoritesRouteWithChildren
   ApiPublicLinksRoute: typeof ApiPublicLinksRoute
   ApiPublicTasksRoute: typeof ApiPublicTasksRouteWithChildren
@@ -335,6 +348,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/account'
       fullPath: '/api/public/account'
       preLoaderRoute: typeof ApiPublicAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/archive': {
+      id: '/api/public/archive'
+      path: '/api/public/archive'
+      fullPath: '/api/public/archive'
+      preLoaderRoute: typeof ApiPublicArchiveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/favorites': {
@@ -469,6 +489,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   SyncHistoryRoute: SyncHistoryRoute,
   ApiPublicAccountRoute: ApiPublicAccountRoute,
+  ApiPublicArchiveRoute: ApiPublicArchiveRoute,
   ApiPublicFavoritesRoute: ApiPublicFavoritesRouteWithChildren,
   ApiPublicLinksRoute: ApiPublicLinksRoute,
   ApiPublicTasksRoute: ApiPublicTasksRouteWithChildren,

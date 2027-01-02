@@ -12,3 +12,5 @@
 - [ ] Publish, so installed phone apps reach the new task operations. Waiting: owner publishes.
 - [ ] Privacy page: owner reviews the draft text and supplies a contact address.
 - [ ] Check the app on a real Android phone (only the in-editor phone preview was checked).
+- [x] Search, the Archive and the day summary card in the phone app.
+- [ ] Try sharing the day summary as a picture in an installed app (needs a new app build; only text sharing was checked in the in-editor preview).

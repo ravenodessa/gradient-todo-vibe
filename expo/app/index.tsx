@@ -125,7 +125,7 @@ export default function DayScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.background }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <Stack.Screen options={{ title: longDay(now) }} />
-      <HeaderActions actions={[{ icon: "globe", label: t.language, menu: LANGUAGES.map(({ code, name }) => ({ label: name, icon: code === language ? "checkmark" : undefined, onPress: () => setLanguage(code) })) }, { icon: "star", label: t.favorites, onPress: () => router.push("/favorites") }, { icon: "person.circle", label: mode === "account" ? t.account : t.signIn, onPress: () => router.push(mode === "account" ? "/account" : "/sign-in") }]} />
+      <HeaderActions actions={[{ icon: "magnifyingglass", label: t.search, onPress: () => router.push("/search") }, { icon: "globe", label: t.language, menu: LANGUAGES.map(({ code, name }) => ({ label: name, icon: code === language ? "checkmark" : undefined, onPress: () => setLanguage(code) })) }, { icon: "star", label: t.favorites, onPress: () => router.push("/favorites") }, { icon: "person.circle", label: mode === "account" ? t.account : t.signIn, onPress: () => router.push(mode === "account" ? "/account" : "/sign-in") }]} />
       <SortableSections sections={sections} onMove={onMove} dragging={dragging}>
       <SectionList
         sections={ready ? sections : []}
@@ -154,12 +154,21 @@ export default function DayScreen() {
                 </Pressable>
               ) : null}
               {dayTotal > 0 ? (
-                <View className="pb-item pt-stack">
-                  <Text className="pb-stack text-[15px] leading-[20px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
-                    {t.doneToday(done, dayTotal)}
-                  </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.summary}. ${t.doneToday(done, dayTotal)}`}
+                  onPress={() => router.push("/summary")}
+                  className="min-h-[44px] pb-item pt-stack active:opacity-60"
+                >
+                  <View className="flex-row items-center pb-stack">
+                    <Text className="flex-1 text-[15px] leading-[20px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
+                      {t.doneToday(done, dayTotal)}
+                    </Text>
+                    <Text className="text-[15px] font-semibold leading-[20px] text-primary">{t.summary}</Text>
+                    <SymbolView {...symbolProps("chevron.right")} size={14} tintColor={c.primary} />
+                  </View>
                   <Meter bare label={t.doneTodayLabel} value={done} max={dayTotal} valueText={`${done} / ${dayTotal}`} />
-                </View>
+                </Pressable>
               ) : null}
             </View>
           ) : undefined
@@ -224,11 +233,13 @@ export default function DayScreen() {
           )
         }
         ListFooterComponent={
-          ready && openCount > 0 ? (
+          ready ? (
             <View className="pt-group">
-              <Text className="text-[13px] leading-[18px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
-                {t.left(openCount)}
-              </Text>
+              {openCount > 0 ? (
+                <Text className="text-[13px] leading-[18px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
+                  {t.left(openCount)}
+                </Text>
+              ) : null}
               {hasExamples ? (
                 <View className="flex-row items-center justify-between pt-stack">
                   <Text className="flex-1 text-[13px] leading-[18px] text-muted-foreground">{t.examples}</Text>
@@ -237,6 +248,16 @@ export default function DayScreen() {
                   </Pressable>
                 </View>
               ) : null}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t.archive}
+                onPress={() => router.push("/archive")}
+                className="mt-item min-h-[44px] flex-row items-center gap-item rounded-card bg-card px-inset py-stack active:opacity-70"
+              >
+                <SymbolView {...symbolProps("archivebox")} size={20} tintColor={c.mutedForeground} />
+                <Text className="flex-1 text-[17px] leading-[22px]">{t.archive}</Text>
+                <SymbolView {...symbolProps("chevron.right")} size={16} tintColor={c.mutedForeground} />
+              </Pressable>
             </View>
           ) : undefined
         }

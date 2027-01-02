@@ -229,3 +229,36 @@ export function orderBelow(tasks: readonly Task[], due: string): number {
   const sameDay = tasks.filter((task) => !task.completed && task.due === due);
   return sameDay.length ? Math.max(...sameDay.map((task) => task.order)) + 1 : 1;
 }
+
+/** The tasks ticked off on that local day, in the order they were done: what the day's summary card lists. */
+export function doneList(tasks: readonly Task[], day: string): Task[] {
+  return tasks
+    .filter((task) => task.completed && task.completedAt !== null && dayKey(new Date(task.completedAt)) === day)
+    .sort((a, b) => (a.completedAt ?? "").localeCompare(b.completedAt ?? ""));
+}
+
+/** The archive: every completed task, newest first. `older` holds completed tasks the day list no longer carries. */
+export function archiveOf(tasks: readonly Task[], older: readonly Task[]): Task[] {
+  const listed = new Set(tasks.map((task) => task.id));
+  return [...tasks.filter((task) => task.completed), ...older.filter((task) => !listed.has(task.id))].sort((a, b) =>
+    (b.completedAt ?? "").localeCompare(a.completedAt ?? ""),
+  );
+}
+
+/** A task back from the archive: open again, with the date, repeat and place in the list it had. */
+export function restoreTask(tasks: readonly Task[], task: Task): Task[] {
+  const open = { ...task, completed: false, completedAt: null };
+  return tasks.some((item) => item.id === task.id) ? tasks.map((item) => (item.id === task.id ? open : item)) : [...tasks, open];
+}
+
+const plain = (text: string) => text.toLowerCase().replace(/ё/g, "е");
+
+/** Tasks whose title or notes hold every word of the query, whatever the letter case; an empty query finds nothing. */
+export function searchTasks(tasks: readonly Task[], query: string): Task[] {
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return tasks.filter((task) => {
+    const text = plain(`${task.title}\n${task.notes ?? ""}`);
+    return words.every((word) => text.includes(word));
+  });
+}

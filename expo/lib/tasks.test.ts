@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { snoozed, cleanNotes, completeTask, defaultTime, momentOf, plannedReminders, remindAt, timeFromMoment, timeKey, groupTasks, leftOnPhone, moveItem, moveOverdue, nextRecurrenceDate, nextWeekStart, reopenTask, reorderTasks, tasksToUpload, topOrder, type Task } from "./tasks";
+import { archiveOf, doneList, restoreTask, searchTasks, snoozed, cleanNotes, completeTask, defaultTime, momentOf, plannedReminders, remindAt, timeFromMoment, timeKey, groupTasks, leftOnPhone, moveItem, moveOverdue, nextRecurrenceDate, nextWeekStart, reopenTask, reorderTasks, tasksToUpload, topOrder, type Task } from "./tasks";
 
 const task = (over: Partial<Task>): Task => ({
   id: "a",
@@ -216,4 +216,53 @@ test("snoozing a reminder moves the task by the chosen minutes, or to tomorrow a
   expect(snoozed(item, now, "tomorrow")).toEqual({ due: "2026-12-30", time: "15:00" });
   // Late in the evening the new moment falls on the next day.
   expect(snoozed(item, new Date(2026, 11, 31, 23, 30), 60)).toEqual({ due: "2027-01-01", time: "00:30" });
+});
+
+test("search finds every word in a title or a note, whatever the case, and nothing for an empty query", () => {
+  const list = [
+    task({ id: "a", title: "Оплатить интернет" }),
+    task({ id: "b", title: "Купить подарок", notes: "Интернет-магазин, ёлка" }),
+    task({ id: "c", title: "Laundry" }),
+  ];
+  const ids = (query: string) => searchTasks(list, query).map((item) => item.id);
+  expect(ids("ИНТЕРНЕТ")).toEqual(["a", "b"]);
+  expect(ids("интернет купить")).toEqual(["b"]);
+  expect(ids("елка")).toEqual(["b"]);
+  expect(ids("laun")).toEqual(["c"]);
+  expect(ids("   ")).toEqual([]);
+  expect(ids("nothing")).toEqual([]);
+});
+
+test("the archive lists every completed task once, newest first", () => {
+  const list = [
+    task({ id: "open" }),
+    task({ id: "today", completed: true, completedAt: "2026-12-29T09:00:00.000Z" }),
+  ];
+  const older = [
+    task({ id: "old", completed: true, completedAt: "2026-11-02T09:00:00.000Z" }),
+    task({ id: "today", completed: true, completedAt: "2026-12-29T09:00:00.000Z" }),
+    task({ id: "newest", completed: true, completedAt: "2026-12-30T09:00:00.000Z" }),
+    // Restored on the phone since the archive was read: it is open in the list, so it is not archived.
+    task({ id: "open", completed: true, completedAt: "2026-12-01T09:00:00.000Z" }),
+  ];
+  expect(archiveOf(list, older).map((item) => item.id)).toEqual(["newest", "today", "old"]);
+});
+
+test("restoring a task from the archive makes it open again and keeps its date and repeat", () => {
+  const done = task({ id: "a", due: "2026-12-20", recurrence: "weekly", completed: true, completedAt: "2026-12-21T09:00:00.000Z" });
+  const open = { ...done, completed: false, completedAt: null };
+  expect(restoreTask([done, task({ id: "b" })], done)).toEqual([open, task({ id: "b" })]);
+  // A task the day list no longer carried comes back into it.
+  expect(restoreTask([task({ id: "b" })], done)).toEqual([task({ id: "b" }), open]);
+});
+
+test("the day's summary lists what was done that day, in the order it was done", () => {
+  const at = (hour: number) => new Date(2026, 11, 29, hour).toISOString();
+  const list = [
+    task({ id: "late", completed: true, completedAt: at(18) }),
+    task({ id: "open" }),
+    task({ id: "early", completed: true, completedAt: at(8) }),
+    task({ id: "yesterday", completed: true, completedAt: new Date(2026, 11, 28, 20).toISOString() }),
+  ];
+  expect(doneList(list, "2026-12-29").map((item) => item.id)).toEqual(["early", "late"]);
 });
